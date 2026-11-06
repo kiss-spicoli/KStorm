@@ -9,8 +9,9 @@ commits for each. Kept up to date as KStorm work is merged into the `kstorm` bra
   reloads) and newer Firestorm and Linden Lab code (viewer 26.4.0, Firestorm 7.3.0). KStorm's
   previous base was `c1b790e08bd` (2026-10-06); the last KStorm before the update is tagged
   `pre-c3276f1fbc9`.
-- **Last updated:** 2026-11-06, with tooltips for the graphics controls AyaneStorm's update added.
-- **KStorm's own work:** 206 commits (Kissmy Spicoli, Oct 18 to Nov 6), 326 files, about 17,900
+- **Last updated:** 2026-11-06, with Sun/Moon tooltips saying that sky ambient doesn't reach the
+  water.
+- **KStorm's own work:** 210 commits (Kissmy Spicoli, Oct 18 to Nov 6), 326 files, about 17,900
   lines added.
 - **Not yet in KStorm:** nothing; AyaneStorm's `ayanestorm-dev` and `master` are the same commit.
 
@@ -108,7 +109,10 @@ Details: `doc/ks-hair-occlusion.md`.
   pane collapsed. AyaneStorm's own windows are not moved. (`9dbc85c5e28`, `5128d9a831f`)
 - **Sky Ambient Color.** A color picker on the Sun/Moon pane sets the hue of the sky's ambient
   color, which tints the sky, clouds and haze. Sky Ambient Gain still sets its brightness, and
-  surfaces use only that brightness. The pane grows 24 px, to 350. (`be66bd44ab0`)
+  surfaces use only that brightness. The pane grows 24 px, to 350. (`be66bd44ab0`) Water doesn't
+  take sky ambient at all: it shows only reflections and sunlight. The Sky Ambient Gain and Color
+  tooltips now say so; before, Gain's said water took it through the reflected sky.
+  (`6e3448dfac5`, merge `d8903ef9cbd`)
 - **Cloud image and water normal map.** Pickers on the Clouds and Water panes choose these
   textures, as in Personal Lighting. Looks now save both, and older Looks leave them as they are.
   Each pane grows 69 px. (`b60e7afc10d`)
