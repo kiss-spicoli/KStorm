@@ -9,8 +9,8 @@ commits for each. Kept up to date as KStorm work is merged into the `kstorm` bra
   reloads) and newer Firestorm and Linden Lab code (viewer 26.4.0, Firestorm 7.3.0). KStorm's
   previous base was `c1b790e08bd` (2026-10-06); the last KStorm before the update is tagged
   `pre-c3276f1fbc9`.
-- **Last updated:** 2026-11-06, with Sun/Moon tooltips saying that sky ambient doesn't reach the
-  water.
+- **Last updated:** 2026-12-05, with Distance Bands, My Lights rigs, the new Snapshot layout and
+  other additions (section 14).
 - **KStorm's own work:** 210 commits (Kissmy Spicoli, Oct 18 to Nov 6), 326 files, about 17,900
   lines added.
 - **Not yet in KStorm:** nothing; AyaneStorm's `ayanestorm-dev` and `master` are the same commit.
@@ -398,6 +398,28 @@ Details: `doc/kstorm-rebrand-plan.md`.
   `GBufferInfo` struct) and the GLTF size limits, so shaders that use them check cleanly.
   Firestorm's inherited workflows stay in the repo. (`fd5e6b6b825`, `d97e886eaaf`,
   `e33ee113494`, `9e37c1064c0`, `ab389e2e4f5`, `3c9905be606`, `4e624e2882c`, `69eda347ec6`)
+
+## 14. Distance Bands, Snapshot and other additions
+
+- **Distance Bands:** a KStorm Lighting pane that changes brightness and tint by distance from
+  the camera, with separate water brightness.
+- **My Lights rigs:** lights can be grouped into rigs that are added, updated and switched
+  together.
+- **Snapshot floater:** a smaller preview with Camera Positioning, Camera Effects, Freeze,
+  Filter and No post above it; Save under Refresh; shot details under the preview; **Log every
+  shot**, which adds each saved shot to Camera Positioning; and a Frame Opacity slider.
+- **Camera Positioning:** first button of the KStorm Lighting launcher; the details line shows
+  the sim name and whole meters.
+- **Sun, moon and clouds:** Sun and Moon image pickers, disc gain sliders and a Pause clouds
+  button.
+- **Ambient and clouds panes:** rows for each ambient occlusion technique, Exact cloud
+  settings and a Volumetric Lighting button.
+- **Hair occlusion:** a Blend slider that smooths where shapes meet, and wider slider ranges.
+- **KS Reference:** pins more settings, including a sun shadow bias of 0.
+- **Frozen water:** the `KSFreezeWater` setting holds the waves still for repeatable pictures.
+- **Fixes:** glow returns after it is switched back on; snapshots that show the L$ balance no
+  longer skip post-processing; a color keeps its hue when its intensity reaches 0; the
+  Volumetric Lighting panel says that god rays need shadows.
 
 ## Keyboard shortcuts
 

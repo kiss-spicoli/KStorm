@@ -460,11 +460,29 @@ void ASLightRig::setLightOn(bool on)
     }
 }
 
+// <KS:KS> Rig switch
+void ASLightRig::setRigOn(bool on)
+{
+    mRigOn = on;
+    if (mObject.notNull())
+    {
+        mObject->setIsLight(isEnabled());
+    }
+}
+// </KS:KS>
+
 LLSD ASLightRig::toLLSD() const
 {
     LLSD data;
     data["name"] = mName;
     data["on"] = mLightOn;
+    // <KS:KS> Rig and rig switch, for a light that belongs to a rig
+    if (!mRig.empty())
+    {
+        data["rig"] = mRig;
+        data["rig_on"] = mRigOn;
+    }
+    // </KS:KS>
     data["joint"] = mAnchorJoint;
     data["distance"] = mDistance;
     data["height"] = mHeight;
@@ -514,6 +532,10 @@ void ASLightRig::fromLLSD(const LLSD& data)
     // Keys below are absent from older presets: keep the defaults then
     // (light on, point light aimed at mNeck, following the avatar).
     if (data.has("on"))            mLightOn = data["on"].asBoolean();
+    // <KS:KS> Rig and rig switch
+    if (data.has("rig"))           mRig = data["rig"].asString();
+    if (data.has("rig_on"))        mRigOn = data["rig_on"].asBoolean();
+    // </KS:KS>
     if (data.has("spot"))          mSpot = data["spot"].asBoolean();
     if (data.has("aim_joint"))     mAimJoint = data["aim_joint"].asString();
     if (data.has("aim_yaw"))       mAimYaw = (F32)data["aim_yaw"].asReal();

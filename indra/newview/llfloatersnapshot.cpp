@@ -45,6 +45,8 @@
 #include "lltoolmgr.h"
 #include "llwebprofile.h"
 
+#include <numeric> // <KS:KS>
+
 // <FS:CR> FIRE-9621 - Hide Profile panel on Snapshots on non-sl grids
 #ifdef OPENSIM
 #include "llviewernetwork.h" // isOpenSim()
@@ -168,6 +170,42 @@ void LLFloaterSnapshot::Impl::setResolution(LLFloaterSnapshotBase* floater, cons
     updateResolution(combo, floater, false); // to sync spinners with combo
 }
 
+// <KS:KS> Above the preview, from the floater's top. Open, two rows: the Camera Positioning toggle, its Log every shot check box and
+// Freeze; then Camera Effects, the Filter selector and No post. Collapsed, three rows, because Log every shot does not fit beside
+// Camera Positioning: Camera Positioning and Freeze; Camera Effects and No post; the Filter selector and Log every shot.
+static void ks_place_controls_above_preview(LLFloaterSnapshotBase* floaterp, LLView* positions_btn, S32 left, bool wide)
+{
+    constexpr S32 ROW_HEIGHT = 25;
+    constexpr S32 CHECK_RAISE = 3;
+    // setOrigin() leaves the bounding rect behind, and check boxes and combo boxes take their clicks from it
+    auto place = [floaterp](const char* name, S32 x, S32 y) -> LLView*
+    {
+        LLView* viewp = floaterp->getChild<LLView>(name);
+        viewp->setOrigin(x, y);
+        viewp->updateBoundingRect();
+        return viewp;
+    };
+    const S32 row_bottom = floaterp->getRect().getHeight() - 30 - positions_btn->getRect().getHeight();
+    positions_btn->setOrigin(left, row_bottom);
+    const S32 second_row = row_bottom - ROW_HEIGHT;
+    LLView* effects_btn = place("ks_camera_effects_btn", left, second_row);
+    if (wide)
+    {
+        LLView* log_check = place("ks_add_to_camera_positions", positions_btn->getRect().mRight + 4, row_bottom + CHECK_RAISE);
+        place("freeze_frame_check", log_check->getRect().mRight + 12, row_bottom + CHECK_RAISE);
+        LLView* filter_combo = place("filters_combobox", effects_btn->getRect().mRight + 2, second_row + 1);
+        place("no_post_check", filter_combo->getRect().mRight + 2, second_row + CHECK_RAISE);
+    }
+    else
+    {
+        place("freeze_frame_check", positions_btn->getRect().mRight + 4, row_bottom + CHECK_RAISE);
+        place("no_post_check", effects_btn->getRect().mRight + 4, second_row + CHECK_RAISE);
+        LLView* filter_combo = place("filters_combobox", left, second_row - ROW_HEIGHT);
+        place("ks_add_to_camera_positions", filter_combo->getRect().mRight + 4, filter_combo->getRect().mBottom + 2);
+    }
+}
+// </KS:KS>
+
 //virtual
 void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floaterp)
 {
@@ -186,6 +224,17 @@ void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floate
     {
         panel_width = 700;
     }
+
+    // <KS:KS> The open preview is 25% smaller, at most 525x315. Controls take two rows above it, three when collapsed.
+    // The simple snapshot floater has none of them and keeps its size.
+    LLView* ks_positions_btn = floaterp->findChild<LLView>("ks_camera_positions_btn");
+    const S32 ks_row = ks_positions_btn ? (mAdvanced ? 52 : 77) : 0;
+    const S32 ks_preview_height = ks_positions_btn ? 315 : 420;
+    if (ks_positions_btn)
+    {
+        panel_width = panel_width * 3 / 4;
+    }
+    // </KS:KS>
 
     S32 floater_width{ 224 };
     if(mAdvanced)
@@ -212,7 +261,10 @@ void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floate
     //  }
     //}
 
-    previewp->setFixedThumbnailSize(panel_width, 420);
+    // <KS:KS>
+    //previewp->setFixedThumbnailSize(panel_width, 420);
+    previewp->setFixedThumbnailSize(panel_width, ks_preview_height);
+    // </KS:KS>
     LLUICtrl* thumbnail_placeholder = floaterp->getChild<LLUICtrl>("thumbnail_placeholder");
     floaterp->getChild<LLUICtrl>("image_res_text")->setVisible(mAdvanced);
     floaterp->getChild<LLUICtrl>("file_size_label")->setVisible(mAdvanced);
@@ -223,7 +275,10 @@ void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floate
     if (!mSkipReshaping && !floaterp->isMinimized())
     {
         LLView* controls_container = floaterp->getChild<LLView>("controls_container");
-        constexpr S32 THUMB_HEIGHT_LARGE = 420;
+        // <KS:KS>
+        //constexpr S32 THUMB_HEIGHT_LARGE = 420;
+        const S32 THUMB_HEIGHT_LARGE = ks_preview_height;
+        // </KS:KS>
         constexpr S32 THUMB_HEIGHT_SMALL = 124;
         constexpr S32 THUMB_WIDTH_SMALL = 216;
         if (mAdvanced)
@@ -238,7 +293,14 @@ void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floate
             thumbnail_placeholder->reshape(panel_width, THUMB_HEIGHT_LARGE);
 
             LLRect tn_rect = thumbnail_placeholder->getRect();
-            tn_rect.setLeftTopAndSize(215, floaterp->getRect().getHeight() - 30, tn_rect.getWidth(), tn_rect.getHeight());
+            // <KS:KS>
+            //tn_rect.setLeftTopAndSize(215, floaterp->getRect().getHeight() - 30, tn_rect.getWidth(), tn_rect.getHeight());
+            tn_rect.setLeftTopAndSize(215, floaterp->getRect().getHeight() - 30 - ks_row, tn_rect.getWidth(), tn_rect.getHeight());
+            if (ks_positions_btn)
+            {
+                ks_place_controls_above_preview(floaterp, ks_positions_btn, 215, true);
+            }
+            // </KS:KS>
             thumbnail_placeholder->setRect(tn_rect);
             thumbnail_placeholder->updateBoundingRect();
 
@@ -249,7 +311,10 @@ void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floate
         {
             LLRect cc_rect = controls_container->getRect();
 
-            floaterp->reshape(floater_width,floaterp->getOriginalHeight()+THUMB_HEIGHT_SMALL);
+            // <KS:KS>
+            //floaterp->reshape(floater_width,floaterp->getOriginalHeight()+THUMB_HEIGHT_SMALL);
+            floaterp->reshape(floater_width,floaterp->getOriginalHeight()+THUMB_HEIGHT_SMALL+ks_row);
+            // </KS:KS>
 
             controls_container->setRect(cc_rect);
             controls_container->updateBoundingRect();
@@ -257,7 +322,14 @@ void LLFloaterSnapshotBase::ImplBase::updateLayout(LLFloaterSnapshotBase* floate
             thumbnail_placeholder->reshape(THUMB_WIDTH_SMALL, THUMB_HEIGHT_SMALL);
 
             LLRect tn_rect = thumbnail_placeholder->getRect();
-            tn_rect.setLeftTopAndSize(5, floaterp->getRect().getHeight() - 30, THUMB_WIDTH_SMALL, THUMB_HEIGHT_SMALL);
+            // <KS:KS>
+            //tn_rect.setLeftTopAndSize(5, floaterp->getRect().getHeight() - 30, THUMB_WIDTH_SMALL, THUMB_HEIGHT_SMALL);
+            tn_rect.setLeftTopAndSize(5, floaterp->getRect().getHeight() - 30 - ks_row, THUMB_WIDTH_SMALL, THUMB_HEIGHT_SMALL);
+            if (ks_positions_btn)
+            {
+                ks_place_controls_above_preview(floaterp, ks_positions_btn, 5, false);
+            }
+            // </KS:KS>
             thumbnail_placeholder->setRect(tn_rect);
             thumbnail_placeholder->updateBoundingRect();
 
@@ -771,6 +843,18 @@ void LLFloaterSnapshot::Impl::setFinished(bool finished, bool ok, const std::str
         LLUICtrl* finished_lbl = mFloater->getChild<LLUICtrl>(ok ? "succeeded_lbl" : "failed_lbl");
         std::string result_text = mFloater->getString(msg + "_" + (ok ? "succeeded_str" : "failed_str"));
         finished_lbl->setValue(result_text);
+        // <KS:KS> A saved shot can add a record to Camera Positioning. Other uploads report through the
+        // same message, so it counts only while this floater is saving.
+        if (ok && getStatus() == STATUS_WORKING && gSavedSettings.getBOOL("KSSnapshotAddToCameraPositions"))
+        {
+            if (LLSnapshotLivePreview* previewp = getPreviewView())
+            {
+                const std::string saved_to = msg == "local" ? "Disk" : msg == "inventory" ? "Inventory"
+                                           : msg == "profile" ? "Profile Feed" : "E-mail";
+                KSCameraPositions::addShot(previewp->getKSShot(), saved_to);
+            }
+        }
+        // </KS:KS>
         // <FS:Ansariel> Don't return to target selection after taking a snapshot
         LLPanelSnapshot* panel = getActivePanel(mFloater);
         if (panel)
@@ -1184,6 +1268,17 @@ bool LLFloaterSnapshot::postBuild()
     getChild<LLButton>("360_label")->setCommitCallback(boost::bind(&LLFloaterSnapshot::on360Snapshot, this));
     // </FS:Ansariel>
 
+    // <KS:KS> Save under Refresh and the camera toggles
+    mKSSaveFlyout = getChild<LLUICtrl>("ks_save_flyout");
+    mKSActionBtn = getChild<LLButton>("ks_action_btn");
+    mKSUnsavedLbl = getChild<LLUICtrl>("ks_unsaved_lbl");
+    mKSStatsLbl = getChild<LLUICtrl>("ks_shot_stats_lbl");
+    mKSCameraEffectsBtn = getChild<LLButton>("ks_camera_effects_btn");
+    mKSCameraPositionsBtn = getChild<LLButton>("ks_camera_positions_btn");
+    mKSSaveFlyout->setCommitCallback(boost::bind(&LLFloaterSnapshot::ksOnSave, this, _1));
+    mKSActionBtn->setCommitCallback(boost::bind(&LLFloaterSnapshot::ksOnSave, this, _1));
+    // </KS:KS>
+
     // Filters
     LLComboBox* filterbox = getChild<LLComboBox>("filters_combobox");
     std::vector<std::string> filter_list = LLImageFiltersManager::getInstance()->getFiltersList();
@@ -1355,6 +1450,118 @@ void LLFloaterSnapshot::onOpen(const LLSD& key)
 // </FS:CR>
 }
 
+// <KS:KS>
+// The button that saves, posts or sends from the active destination panel. None while the list of destinations shows.
+LLUICtrl* LLFloaterSnapshot::ksActiveActionCtrl()
+{
+    LLPanelSnapshot* panel = impl->getActivePanel(this);
+    if (panel)
+    {
+        for (const char* name : { "save_btn", "post_btn", "send_btn" })
+        {
+            if (LLUICtrl* action = panel->findChild<LLUICtrl>(name))
+            {
+                return action;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void LLFloaterSnapshot::ksOnSave(LLUICtrl* ctrl)
+{
+    LLUICtrl* action = ksActiveActionCtrl();
+    if (!action)
+    {
+        return;
+    }
+    // The panel's flyout never has a selection of its own, so Save As is handled here as its commit would.
+    if (ctrl == mKSSaveFlyout && ctrl->getValue().asString() == "save as")
+    {
+        gViewerWindow->resetSnapshotLoc();
+    }
+    action->onCommit();
+}
+
+// The lower bar's stats: aspect and megapixels, format and quality, lens, filter and post-processing.
+static std::string ks_stats_text(const LLSnapshotLivePreview* previewp)
+{
+    std::string stats;
+    const S32 width = previewp->getEncodedImageWidth();
+    const S32 height = previewp->getEncodedImageHeight();
+    if (width > 0 && height > 0)
+    {
+        // A window's size rarely reduces to a tidy ratio; show those as a decimal.
+        const S32 divisor = std::gcd(width, height);
+        stats = height / divisor <= 21 ? llformat("%d:%d", width / divisor, height / divisor)
+                                       : llformat("%.2f:1", (F32)width / (F32)height);
+        stats += llformat(" \xC2\xB7 %.1f MP | ", (F64)width * (F64)height / 1000000.0);
+    }
+
+    if (previewp->getSnapshotType() == LLSnapshotModel::SNAPSHOT_TEXTURE)
+    {
+        stats += "J2C";
+    }
+    else
+    {
+        switch (previewp->getSnapshotFormat())
+        {
+        case LLSnapshotModel::SNAPSHOT_FORMAT_PNG:  stats += "PNG"; break;
+        case LLSnapshotModel::SNAPSHOT_FORMAT_JPEG: stats += llformat("JPEG %d", previewp->getKSQuality()); break;
+        case LLSnapshotModel::SNAPSHOT_FORMAT_BMP:  stats += "BMP"; break;
+        case LLSnapshotModel::SNAPSHOT_FORMAT_WEBP: stats += "WebP"; break;
+        }
+    }
+
+    if (!previewp->getKSLens().empty())
+    {
+        stats += " | " + previewp->getKSLens();
+    }
+
+    stats += " | " + (previewp->getFilter().empty() ? std::string("No filter") : previewp->getFilter());
+    if (gSavedSettings.getBOOL("RenderSnapshotNoPost"))
+    {
+        stats += " \xC2\xB7 No post";
+    }
+    return stats;
+}
+
+void LLFloaterSnapshot::draw()
+{
+    LLUICtrl* action = ksActiveActionCtrl();
+    LLButton* action_btn = dynamic_cast<LLButton*>(action);
+    const bool use_flyout = action && !action_btn;
+    mKSSaveFlyout->setVisible(use_flyout);
+    mKSActionBtn->setVisible(!use_flyout);
+    (use_flyout ? mKSSaveFlyout : mKSActionBtn)->setEnabled(action && action->getEnabled());
+    if (action_btn && mKSActionBtn->getCurrentLabel().getString() != action_btn->getCurrentLabel().getString())
+    {
+        mKSActionBtn->setLabel(action_btn->getCurrentLabel().getString());
+    }
+
+    mKSUnsavedLbl->setVisible(impl->getStatus() != ImplBase::STATUS_WORKING
+                              && !mSucceessLblPanel->getVisible()
+                              && !mFailureLblPanel->getVisible()
+                              && !mRefreshLabel->getVisible());
+
+    mKSCameraEffectsBtn->setToggleState(LLFloaterReg::instanceVisible("as_camera_effects"));
+    mKSCameraPositionsBtn->setToggleState(LLFloaterReg::instanceVisible("ks_camera_positions"));
+
+    mKSStatsLbl->setVisible(impl->mAdvanced);
+    if (LLSnapshotLivePreview* previewp = getPreviewView())
+    {
+        const std::string stats = ks_stats_text(previewp);
+        if (stats != mKSStats)
+        {
+            mKSStats = stats;
+            mKSStatsLbl->setValue(stats);
+        }
+    }
+
+    LLFloaterSnapshotBase::draw();
+}
+// </KS:KS>
+
 void LLFloaterSnapshot::onExtendFloater()
 {
     impl->setAdvanced(gSavedSettings.getBOOL("AdvanceSnapshot"));
@@ -1454,6 +1661,12 @@ S32 LLFloaterSnapshotBase::notify(const LLSD& info)
 // virtual
 S32 LLFloaterSnapshot::notify(const LLSD& info)
 {
+    // <KS:KS> A new image is coming and has not been saved, however it was asked for: Refresh, auto-refresh or a changed option.
+    if (info.has("snapshot-updating") && impl->getStatus() == ImplBase::STATUS_FINISHED)
+    {
+        impl->setStatus(ImplBase::STATUS_READY);
+    }
+    // </KS:KS>
     bool res = LLFloaterSnapshotBase::notify(info);
     if (res)
         return res;

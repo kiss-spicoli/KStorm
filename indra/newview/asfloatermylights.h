@@ -89,6 +89,12 @@ private:
     void refreshControlsFromSelectedLight();
     void setControlsEnabled(bool enabled);
     void onLightOnChanged();
+    // <KS:KS> Rigs as groups: the selected light's rig (Rig box), and Rig on, which switches every light of
+    // that rig together
+    void onRigChanged();
+    void onRigOnChanged();
+    void refreshRigOn();
+    // </KS:KS>
 
     // Placement: Follow avatar (joint presets + distance/height/azimuth) or
     // Fixed (place at camera / camera focus + X/Y/Z offsets from there).
@@ -127,14 +133,40 @@ private:
     void onLoadPreset();
     void refreshPresetList();
     std::string getPresetDir() const;
+    // <KS:KS> Update rig: the rig last loaded or saved, saved back over itself in the form it had (full, or
+    // this region's fixed lights only)
+    void onUpdateRig();
+    void refreshUpdateRig();
+    std::string mLoadedRigName;
+    bool mLoadedRigRegionOnly = false;
+    std::string mLoadedRigRegion;
+    // Add rig: loads a rig on top of the lights, replacing only the lights of the rigs it brings. After an
+    // Add, Update rig saves only those rigs' lights (mLoadedRigs); after a Load or Save, every light.
+    void onAddRig();
+    // Update light: the selected light's settings saved into every rig that holds a light of its name
+    void onUpdateLight();
+    bool mLoadedRigAdded = false;
+    std::set<std::string> mLoadedRigs;
+    // Set by loadLightsFromFile: the rigs of the lights it read
+    std::set<std::string> mLastLoadRigs;
+    // Set by loadLightsFromFile: the form of the file it read
+    bool mLastLoadRegionOnly = false;
+    std::string mLastLoadRegion;
+    // </KS:KS>
 
     // Auto-save: mirrors preset save/load but always targets a fixed
     // per-account file, so the rig quietly survives a logout/login without
     // the user having to manage a named preset for it.
     // A preset saved "This region only" holds just the current region's fixed
     // lights; loading it replaces only that region's fixed lights.
-    void saveLightsToFile(const std::string& filename, bool region_only = false) const;
-    void loadLightsFromFile(const std::string& filename);
+    // <KS:KS> Rigs as groups. Save: with rigs, only the lights of those rigs. Load: add keeps the lights and
+    // replaces only those of the rigs the file brings; a light the file gives no rig takes rig_name.
+    // void saveLightsToFile(const std::string& filename, bool region_only = false) const;
+    // void loadLightsFromFile(const std::string& filename);
+    void saveLightsToFile(const std::string& filename, bool region_only = false,
+                          const std::set<std::string>* rigs = nullptr) const;
+    void loadLightsFromFile(const std::string& filename, bool add = false, const std::string& rig_name = std::string());
+    // </KS:KS>
     std::string getAutosaveFilename() const;
     // Autosave shortly after any change, not only on quit, so a crash does
     // not undo recent edits. Writes are coalesced in updateLights().
@@ -155,6 +187,10 @@ private:
     LLColorSwatchCtrl* mColorSwatch;
     LLUICtrl* mBoostSlider;
     LLCheckBoxCtrl* mLightOnCheck;
+    // <KS:KS> Rigs as groups
+    LLLineEditor* mRigEditor = nullptr;
+    LLCheckBoxCtrl* mRigOnCheck = nullptr;
+    // </KS:KS>
     LLComboBox* mPlacementCombo;
     LLUICtrl* mPosXSlider;
     LLUICtrl* mPosYSlider;

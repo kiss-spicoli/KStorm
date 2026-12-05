@@ -111,6 +111,8 @@ Early-outs: `ks_hocc_count == 0 || ks_hocc_self == 0` returns 1 (one uniform bra
 
 `d = min over shapes of (|P − Q(P)| − r)` (signed distance to the nearest shape surface; negative inside).
 
+Blend: a hard `min()` leaves a crease in `d` where two shapes meet, and `n_out` (below) jumps from one shape's direction to the other's there; both showed as edges in the darkening. With `KSHairOcclusionBlend` = `k` > 0, `d` is a polynomial smooth minimum folded over the shapes (`h = max(k − |a − b|, 0) / k`, `smin = min(a, b) − h² k / 4`), which rounds the joins and equals `min()` once the shapes are more than `k` apart. `n_out` is the normalised sum of each shape's outward direction weighted by `max(1 − (d_i − d_min) / k, 0)²`, so it turns smoothly across a join. `k` = 0 restores the hard joins. Light visibility still combines shapes with `min()`.
+
 - `ao = smoothstep(−KSHairOcclusionAOInside, KSHairOcclusionAOFade, d)`; defaults: fade 0.04 m outside, full effect at 0.01 m inside.
 - Optional normal weight (hair normals are unreliable on double-sided cards, so off by default): `ao = mix(ao, 1, KSHairOcclusionAONormal * max(0, dot(N, normalize(P − Q(P)))))`, so fragments facing away from the body darken less.
 - `ao = mix(1, ao, KSHairOcclusionAOStrength)`; never below `1 − strength`.
@@ -169,7 +171,7 @@ The AVBOIT colour pass and Exact/Mac OIT capture all draw through `renderAlpha()
 
 ## UI (KStorm > Hair Occlusion)
 
-Floater `ks_hair_occlusion` (`floater_ks_hair_occlusion.xml`, 300 × 380, not resizable), opened from the KStorm menu: **Hair occlusion** header, **Shade hair with head, neck, shoulders** (`KSHairOcclusionEnabled`), **Show proxies**, **Debug view** combo (Off / Local lights / Darkening / Sun/moon), sliders Shadow, Shadow softness, Darkening, Reach, Inside, Straight-in, Facing away, Head, Neck, Shoulders. Every control binds its setting with `control_name`, so no floater code is needed and changes apply live. Every control below the Shade hair check box is dimmed while it is off (`enabled_control="KSHairOcclusionEnabled"`, 2026-10-27): with no shapes, nothing they set is drawn, the proxies included. `KSHairOcclusionHeadOffset` is a debug setting only. Works with both My Lights backends and without My Lights.
+Floater `ks_hair_occlusion` (`floater_ks_hair_occlusion.xml`, 300 × 404, not resizable), opened from the KStorm menu: **Hair occlusion** header, **Shade hair with head, neck, shoulders** (`KSHairOcclusionEnabled`), **Show proxies**, **Debug view** combo (Off / Local lights / Darkening / Sun/moon), sliders Shadow, Shadow softness, Darkening, Reach, Inside, Blend, Straight-in, Facing away, Head, Neck, Shoulders. Every control binds its setting with `control_name`, so no floater code is needed and changes apply live. Every control below the Shade hair check box is dimmed while it is off (`enabled_control="KSHairOcclusionEnabled"`, 2026-10-27): with no shapes, nothing they set is drawn, the proxies included. `KSHairOcclusionHeadOffset` is a debug setting only. Works with both My Lights backends and without My Lights.
 
 ## Show proxies (debug draw)
 
@@ -181,11 +183,12 @@ Floater `ks_hair_occlusion` (`floater_ks_hair_occlusion.xml`, 300 × 380, not re
 |---|---|---|---|
 | `KSHairOcclusionEnabled` | Boolean | FALSE | Master switch |
 | `KSHairOcclusionLightStrength` | F32 0-1 | 0.85 | Light occlusion amount |
-| `KSHairOcclusionSoftness` | F32 0.01-0.5 | 0.15 | Penumbra width (cosine units) |
+| `KSHairOcclusionSoftness` | F32 0.01-1.0 | 0.15 | Penumbra width (cosine units); wide values also lighten the shadow core |
 | `KSHairOcclusionAOStrength` | F32 0-1 | 0.6 | Proximity darkening amount |
 | `KSHairOcclusionAOFade` | F32 m | 0.04 | AO reach outside shapes |
 | `KSHairOcclusionAOInside` | F32 m | 0.01 | Depth inside a shape for full AO |
 | `KSHairOcclusionOpenAngle` | F32 0.05-1 | 0.5 | How directly a light must shine in to skip AO (cosine) |
+| `KSHairOcclusionBlend` | F32 m 0-0.1 | 0.03 | AO blend where shapes meet; 0 = hard joins |
 | `KSHairOcclusionAONormal` | F32 0-1 | 0.0 | Normal weighting of AO |
 | `KSHairOcclusionHeadRadius` | F32 m | 0.085 | Head sphere radius (before scaling) |
 | `KSHairOcclusionHeadOffset` | Vector3 | 0.01, 0, 1.0 | Head centre: forward m, side m, fraction mHead→mSkull |

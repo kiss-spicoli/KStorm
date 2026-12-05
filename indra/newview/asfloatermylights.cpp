@@ -121,6 +121,10 @@ bool ASFloaterMyLights::postBuild()
     mFalloffSlider = getChild<LLUICtrl>("as_light_falloff");
     mColorSwatch = getChild<LLColorSwatchCtrl>("as_light_color");
     mLightOnCheck = getChild<LLCheckBoxCtrl>("ks_light_on");
+    // <KS:KS> Rigs as groups
+    mRigEditor = getChild<LLLineEditor>("ks_light_rig");
+    mRigOnCheck = getChild<LLCheckBoxCtrl>("ks_light_rig_on");
+    // </KS:KS>
     mPlacementCombo = getChild<LLComboBox>("ks_light_placement");
     mPosXSlider = getChild<LLUICtrl>("ks_light_pos_x");
     mPosYSlider = getChild<LLUICtrl>("ks_light_pos_y");
@@ -157,6 +161,10 @@ bool ASFloaterMyLights::postBuild()
     getChild<LLUICtrl>("as_light_delete")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onDeleteLight(); });
     mNameEditor->setCommitCallback([this](LLUICtrl*, const LLSD&) { onNameChanged(); });
     mLightOnCheck->setCommitCallback([this](LLUICtrl*, const LLSD&) { onLightOnChanged(); });
+    // <KS:KS> Rigs as groups
+    mRigEditor->setCommitCallback([this](LLUICtrl*, const LLSD&) { onRigChanged(); });
+    mRigOnCheck->setCommitCallback([this](LLUICtrl*, const LLSD&) { onRigOnChanged(); });
+    // </KS:KS>
     mListFilterCombo->setCommitCallback([this](LLUICtrl*, const LLSD&) { onListFilterChanged(); });
     getChild<LLUICtrl>("ks_light_clear_region")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClearThisRegion(); });
     getChild<LLUICtrl>("ks_light_clear_away")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onClearAwayLights(); });
@@ -203,6 +211,12 @@ bool ASFloaterMyLights::postBuild()
 
     getChild<LLUICtrl>("as_light_save_preset")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onSavePreset(); });
     getChild<LLUICtrl>("as_light_load_preset")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onLoadPreset(); });
+    // <KS:KS> Update rig
+    getChild<LLUICtrl>("ks_light_update_preset")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onUpdateRig(); });
+    getChild<LLUICtrl>("ks_light_add_preset")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onAddRig(); });
+    getChild<LLUICtrl>("ks_light_update_light")->setCommitCallback([this](LLUICtrl*, const LLSD&) { onUpdateLight(); });
+    refreshUpdateRig();
+    // </KS:KS>
 
     mFreezeAnimationsCheck->setValue(LLMotionController::getCurrentTimeFactor() == 0.f);
     mBeaconCheck->setValue(gSavedSettings.getBOOL("ASRenderLightBeacon"));
@@ -615,6 +629,16 @@ void ASFloaterMyLights::selectFirstListedLight()
 std::string ASFloaterMyLights::getRowLabel(const ASLightRig* rig)
 {
     std::string label = rig->mName;
+    // <KS:KS> Rigs as groups: the light's rig, and "(rig off)" while its rig is switched off
+    if (!rig->mRig.empty())
+    {
+        label += " [" + rig->mRig + "]";
+    }
+    if (!rig->isRigOn())
+    {
+        label += " (rig off)";
+    }
+    // </KS:KS>
     if (!rig->isLightOn())
     {
         label += " (off)";
@@ -727,6 +751,11 @@ void ASFloaterMyLights::setControlsEnabled(bool enabled)
     getChild<LLUICtrl>("as_light_preset_back")->setEnabled(enabled);
     getChild<LLUICtrl>("as_light_delete")->setEnabled(enabled);
     mLightOnCheck->setEnabled(enabled);
+    // <KS:KS> Rigs as groups (Rig on also needs the light to have a rig)
+    mRigEditor->setEnabled(enabled);
+    getChild<LLUICtrl>("ks_light_update_light")->setEnabled(enabled);
+    refreshRigOn();
+    // </KS:KS>
     mPlacementCombo->setEnabled(enabled);
     updatePlacementControls();
     updateSpotControlsEnabled();
@@ -800,6 +829,10 @@ void ASFloaterMyLights::refreshControlsFromSelectedLight()
     mUpdatingControls = true;
     mNameEditor->setText(rig->mName);
     mLightOnCheck->setValue(rig->isLightOn());
+    // <KS:KS> Rigs as groups
+    mRigEditor->setText(rig->mRig);
+    refreshRigOn();
+    // </KS:KS>
     mPlacementCombo->setValue(rig->isFixed() ? "fixed" : "follow");
     mPosXSlider->setValue(rig->mFixedOffset.mV[VX]);
     mPosYSlider->setValue(rig->mFixedOffset.mV[VY]);
@@ -846,6 +879,63 @@ void ASFloaterMyLights::onLightOnChanged()
     refreshListRow(rig);
     markDirty();
 }
+
+// <KS:KS> Rigs as groups: the selected light joins the rig typed in the Rig box (none when empty), taking that
+// rig's switch so the rig stays switched as one
+void ASFloaterMyLights::onRigChanged()
+{
+    if (mUpdatingControls) return;
+    ASLightRig* rig = getSelectedLight();
+    if (!rig) return;
+    std::string name = mRigEditor->getText();
+    LLStringUtil::trim(name);
+    rig->mRig = name;
+    bool rig_on = true;
+    for (const auto& other : mLights)
+    {
+        if (other.get() != rig && !name.empty() && other->mRig == name)
+        {
+            rig_on = other->isRigOn();
+            break;
+        }
+    }
+    rig->setRigOn(rig_on);
+    refreshListRow(rig);
+    refreshRigOn();
+    markDirty();
+}
+
+// Rig on: switches every light of the selected light's rig, listed here or not
+void ASFloaterMyLights::onRigOnChanged()
+{
+    if (mUpdatingControls) return;
+    const ASLightRig* selected = getSelectedLight();
+    if (!selected || selected->mRig.empty()) return;
+    const std::string name = selected->mRig;
+    const bool on = mRigOnCheck->get();
+    for (auto& rig : mLights)
+    {
+        if (rig->mRig == name)
+        {
+            rig->setRigOn(on);
+            refreshListRow(rig.get());
+        }
+    }
+    markDirty();
+}
+
+void ASFloaterMyLights::refreshRigOn()
+{
+    const ASLightRig* rig = getSelectedLight();
+    const bool has_rig = rig && !rig->mRig.empty();
+    mRigOnCheck->setEnabled(has_rig);
+    mRigOnCheck->setValue(rig ? rig->isRigOn() : true);
+    mRigOnCheck->setToolTip(has_rig
+        ? "Turns every light of the rig \"" + rig->mRig + "\" on or off together, keeping their settings and "
+          "their own On. Enable My Lights still switches every light at once."
+        : "Give this light a rig in the Rig box to switch it with the other lights of that rig.");
+}
+// </KS:KS>
 
 void ASFloaterMyLights::onPlacementChanged()
 {
@@ -1253,6 +1343,15 @@ void ASFloaterMyLights::onSavePreset()
     saveLightsToFile(filename, mPresetRegionOnlyCheck->get());
 
     refreshPresetList();
+    // <KS:KS> Update rig: the rig just saved is the one Update rig saves over
+    mLoadedRigName = name;
+    mLoadedRigRegionOnly = mPresetRegionOnlyCheck->get();
+    const LLViewerRegion* region = gAgent.getRegion();
+    mLoadedRigRegion = (mLoadedRigRegionOnly && region) ? region->getName() : std::string();
+    mLoadedRigAdded = false;
+    mLoadedRigs.clear();
+    refreshUpdateRig();
+    // </KS:KS>
 }
 
 void ASFloaterMyLights::onLoadPreset()
@@ -1264,9 +1363,188 @@ void ASFloaterMyLights::onLoadPreset()
     }
 
     const std::string filename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, PRESET_SUBDIR, name + ".xml");
-    loadLightsFromFile(filename);
+    // <KS:KS> Update rig: remember the rig and the form it was saved in; its name goes to the name box, so
+    // Save preset saves as another rig from there
+    const bool found = LLFile::isfile(filename);
+    // </KS:KS>
+    // <KS:KS> Rigs as groups: lights the rig file gives no rig belong to this rig
+    // loadLightsFromFile(filename);
+    loadLightsFromFile(filename, false, name);
+    // </KS:KS>
     markDirty();
+    // <KS:KS> Update rig
+    if (found)
+    {
+        mLoadedRigName = name;
+        mLoadedRigRegionOnly = mLastLoadRegionOnly;
+        mLoadedRigRegion = mLastLoadRegion;
+        mLoadedRigAdded = false;
+        mLoadedRigs.clear();
+        mPresetNameEditor->setText(name);
+        refreshUpdateRig();
+    }
+    // </KS:KS>
 }
+
+// <KS:KS> Add rig: the rig chosen loaded on top of the lights. Lights of the rigs it brings are replaced (adding
+// a rig again refreshes it); every other light stays. Update rig then saves only those rigs' lights back.
+void ASFloaterMyLights::onAddRig()
+{
+    const std::string name = mPresetCombo->getSelectedItemLabel();
+    if (name.empty())
+    {
+        return;
+    }
+    const std::string filename = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, PRESET_SUBDIR, name + ".xml");
+    if (!LLFile::isfile(filename))
+    {
+        return;
+    }
+    loadLightsFromFile(filename, true, name);
+    markDirty();
+    mLoadedRigName = name;
+    mLoadedRigRegionOnly = mLastLoadRegionOnly;
+    mLoadedRigRegion = mLastLoadRegion;
+    mLoadedRigAdded = true;
+    mLoadedRigs = mLastLoadRigs;
+    mPresetNameEditor->setText(name);
+    refreshUpdateRig();
+}
+
+// Update light: the selected light's settings written into every saved rig holding a light of the same name
+// (rig files keep no light ids, so the name is the light). Each rig keeps its own rig and rig switch for the
+// light. A region-only rig holds its region's fixed lights, so it takes the light only while the light is fixed
+// in that region.
+void ASFloaterMyLights::onUpdateLight()
+{
+    const ASLightRig* light = getSelectedLight();
+    if (!light || light->mName.empty())
+    {
+        return;
+    }
+    std::string updated;
+    std::string skipped;
+    LLDirIterator iter(getPresetDir(), "*.xml");
+    std::string file_name;
+    while (iter.next(file_name))
+    {
+        const std::string path = gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, PRESET_SUBDIR, file_name);
+        LLSD data;
+        {
+            llifstream file(path.c_str());
+            if (!file.is_open())
+            {
+                continue;
+            }
+            LLSDSerialize::fromXMLDocument(data, file);
+        }
+        const bool region_only = data.isMap();
+        LLSD& lights = region_only ? data["lights"] : data;
+        bool holds = false;
+        for (LLSD::Integer i = 0; i < lights.size(); ++i)
+        {
+            holds |= lights[i]["name"].asString() == light->mName;
+        }
+        const std::string rig = file_name.substr(0, file_name.rfind(".xml"));
+        if (!holds)
+        {
+            continue;
+        }
+        if (region_only && !(light->isFixed() && light->mRegionName == data["region"].asString()))
+        {
+            skipped += (skipped.empty() ? "" : ", ") + rig;
+            continue;
+        }
+        for (LLSD::Integer i = 0; i < lights.size(); ++i)
+        {
+            if (lights[i]["name"].asString() != light->mName)
+            {
+                continue;
+            }
+            LLSD replacement = light->toLLSD();
+            replacement.erase("rig");
+            replacement.erase("rig_on");
+            if (lights[i].has("rig"))
+            {
+                replacement["rig"] = lights[i]["rig"];
+            }
+            if (lights[i].has("rig_on"))
+            {
+                replacement["rig_on"] = lights[i]["rig_on"];
+            }
+            lights[i] = replacement;
+        }
+        llofstream out(path.c_str());
+        if (out.is_open())
+        {
+            LLSDSerialize::toPrettyXML(data, out);
+            updated += (updated.empty() ? "" : ", ") + rig;
+        }
+    }
+
+    std::string message = updated.empty()
+        ? "No saved rig holds a light named \"" + light->mName + "\"."
+        : "\"" + light->mName + "\" updated in: " + updated + ".";
+    if (!skipped.empty())
+    {
+        message += " Not in " + skipped + ": those rigs hold one region's fixed lights, and this light is not fixed "
+                   "there.";
+    }
+    LLSD args;
+    args["MESSAGE"] = message;
+    LLNotificationsUtil::add("GenericAlert", args);
+}
+// </KS:KS>
+
+// <KS:KS> Update rig: saves the lights back over the rig last loaded or saved, in the form it had. A
+// region-only rig holds one region's fixed lights, so it is updated only from that region.
+void ASFloaterMyLights::onUpdateRig()
+{
+    if (mLoadedRigName.empty())
+    {
+        return;
+    }
+    if (mLoadedRigRegionOnly)
+    {
+        const LLViewerRegion* region = gAgent.getRegion();
+        if (!region || region->getName() != mLoadedRigRegion)
+        {
+            LLSD args;
+            args["MESSAGE"] = "The rig \"" + mLoadedRigName + "\" holds the fixed lights of " + mLoadedRigRegion +
+                              " only. Update it from that region.";
+            LLNotificationsUtil::add("GenericAlert", args);
+            return;
+        }
+    }
+    const std::string filename =
+        gDirUtilp->getExpandedFilename(LL_PATH_USER_SETTINGS, PRESET_SUBDIR, mLoadedRigName + ".xml");
+    // After an Add, only the lights of the rigs it brought; after a Load or Save, every light
+    saveLightsToFile(filename, mLoadedRigRegionOnly, mLoadedRigAdded ? &mLoadedRigs : nullptr);
+    refreshPresetList();
+}
+
+void ASFloaterMyLights::refreshUpdateRig()
+{
+    LLUICtrl* button = getChild<LLUICtrl>("ks_light_update_preset");
+    button->setEnabled(!mLoadedRigName.empty());
+    if (mLoadedRigName.empty())
+    {
+        button->setToolTip(std::string("Load, add or save a rig first. Update then saves the lights back over it."));
+    }
+    else
+    {
+        std::string rigs;
+        for (const std::string& rig : mLoadedRigs)
+        {
+            rigs += (rigs.empty() ? "" : ", ") + (rig.empty() ? std::string("none") : rig);
+        }
+        button->setToolTip("Saves " + (mLoadedRigAdded ? "the lights of the rig" + std::string(mLoadedRigs.size() > 1 ? "s " : " ") + rigs
+                                                       : std::string("the lights")) +
+                           " back over the rig \"" + mLoadedRigName + "\"" +
+                           (mLoadedRigRegionOnly ? ", this region's fixed lights only, as it was saved." : "."));
+    }
+}
+// </KS:KS>
 
 void ASFloaterMyLights::markDirty()
 {
@@ -1274,7 +1552,11 @@ void ASFloaterMyLights::markDirty()
     mAutosaveTimer.reset();
 }
 
-void ASFloaterMyLights::saveLightsToFile(const std::string& filename, bool region_only) const
+// <KS:KS> Rigs as groups: rigs, when given, limits the save to the lights of those rigs
+// void ASFloaterMyLights::saveLightsToFile(const std::string& filename, bool region_only) const
+void ASFloaterMyLights::saveLightsToFile(const std::string& filename, bool region_only,
+                                         const std::set<std::string>* rigs) const
+// </KS:KS>
 {
     // Full rig: an array of lights. Region-only: a map naming the region,
     // with just the fixed lights placed there.
@@ -1286,6 +1568,12 @@ void ASFloaterMyLights::saveLightsToFile(const std::string& filename, bool regio
     }
     for (const auto& rig : mLights)
     {
+        // <KS:KS> Rigs as groups
+        if (rigs && !rigs->count(rig->mRig))
+        {
+            continue;
+        }
+        // </KS:KS>
         if (!region_only || rig->belongsToRegion(region))
         {
             lights.append(rig->toLLSD());
@@ -1309,7 +1597,10 @@ void ASFloaterMyLights::saveLightsToFile(const std::string& filename, bool regio
     }
 }
 
-void ASFloaterMyLights::loadLightsFromFile(const std::string& filename)
+// <KS:KS> Rigs as groups: add, and the rig the file's lights belong to when they name none
+// void ASFloaterMyLights::loadLightsFromFile(const std::string& filename)
+void ASFloaterMyLights::loadLightsFromFile(const std::string& filename, bool add, const std::string& rig_name)
+// </KS:KS>
 {
     if (!LLFile::isfile(filename))
     {
@@ -1325,6 +1616,10 @@ void ASFloaterMyLights::loadLightsFromFile(const std::string& filename)
     // rig (array) replaces every light.
     const bool region_only = data.isMap();
     const std::string region_name = region_only ? data["region"].asString() : std::string();
+    // <KS:KS> Update rig: the form of the file read, for onLoadPreset
+    mLastLoadRegionOnly = region_only;
+    mLastLoadRegion = region_name;
+    // </KS:KS>
     // <KS:KS> Grid ids in lower case, as ASLightRig::currentGrid() gives them
     // const std::string grid = region_only ? data["grid"].asString() : std::string();
     std::string grid = region_only ? data["grid"].asString() : std::string();
@@ -1332,10 +1627,24 @@ void ASFloaterMyLights::loadLightsFromFile(const std::string& filename)
     // </KS:KS>
     const LLSD lights = region_only ? data["lights"] : data;
 
+    // <KS:KS> Rigs as groups: the rigs the file brings (a light naming none belongs to rig_name). Add replaces
+    // only the lights of those rigs; Load replaces as before.
+    mLastLoadRigs.clear();
+    for (LLSD::array_const_iterator it = lights.beginArray(); it != lights.endArray(); ++it)
+    {
+        mLastLoadRigs.insert((*it).has("rig") ? (*it)["rig"].asString() : rig_name);
+    }
+    // </KS:KS>
     for (auto it = mLights.begin(); it != mLights.end();)
     {
-        const bool replace = !region_only ||
-            ((*it)->isFixed() && (*it)->mRegionName == region_name && (*it)->mGrid == grid);
+        // <KS:KS> Rigs as groups
+        // const bool replace = !region_only ||
+        //     ((*it)->isFixed() && (*it)->mRegionName == region_name && (*it)->mGrid == grid);
+        const bool replace = add
+            ? !(*it)->mRig.empty() && mLastLoadRigs.count((*it)->mRig) > 0
+            : !region_only ||
+              ((*it)->isFixed() && (*it)->mRegionName == region_name && (*it)->mGrid == grid);
+        // </KS:KS>
         if (replace)
         {
             (*it)->destroy();
@@ -1348,10 +1657,19 @@ void ASFloaterMyLights::loadLightsFromFile(const std::string& filename)
     }
     mSelectedLightId.setNull();
 
+    // <KS:KS> Rigs as groups: an Add selects among the lights it added
+    const size_t first_loaded = add ? mLights.size() : 0;
+    // </KS:KS>
     for (LLSD::array_const_iterator it = lights.beginArray(); it != lights.endArray(); ++it)
     {
         auto rig = std::make_unique<ASLightRig>();
         rig->fromLLSD(*it);
+        // <KS:KS> Rigs as groups
+        if (rig->mRig.empty())
+        {
+            rig->mRig = rig_name;
+        }
+        // </KS:KS>
         rig->setEnabled(mMasterEnabled);
         rig->create();       // no-op while a fixed light's region is unloaded
         rig->updateTransform();
@@ -1359,8 +1677,14 @@ void ASFloaterMyLights::loadLightsFromFile(const std::string& filename)
     }
 
     // Select the first light that the list filter shows.
-    for (const auto& rig : mLights)
+    // <KS:KS> Rigs as groups: after an Add, the first one it added
+    // for (const auto& rig : mLights)
+    for (size_t i = first_loaded; i < mLights.size(); ++i)
+    // </KS:KS>
     {
+        // <KS:KS>
+        const auto& rig = mLights[i];
+        // </KS:KS>
         if (isListed(rig.get()))
         {
             mSelectedLightId = rig->mId;

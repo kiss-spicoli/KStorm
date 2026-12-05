@@ -69,6 +69,9 @@
 // <KS:KS> Dark My Lights spots.
 #include "ksdarklight.h"
 // </KS:KS>
+// <KS:KS> Distance bands.
+#include "ksbands.h"
+// </KS:KS>
 // <AS:Chanayane> Exact OIT and AVBOIT
 #include "asexactoit.h"
 #include "asavboit.h"
@@ -523,6 +526,9 @@ void LLViewerShaderMgr::finalizeShaderList()
     // <AS:Chanayane> Register the self-lighting floater's background isolate shader.
     ASBackgroundIsolate::registerShader(mShaderList);
     // </AS:Chanayane>
+    // <KS:KS> Register the distance bands shader.
+    KSBands::registerShader(mShaderList);
+    // </KS:KS>
     // <KS:KS> Register the dark My Lights spot shader.
     KSDarkLight::registerShader(mShaderList);
     // </KS:KS>
@@ -657,6 +663,10 @@ void LLViewerShaderMgr::setShaders()
 // <AS:Chanayane> Include the GTAO module revision without changing the global shader version.
             hash_obj.update(ASAmbientOcclusion::shaderCacheRevision());
 // </AS:Chanayane>
+// <KS:KS> The cache finds a shader by its name, not its source, so an edited shader keeps loading the old binary.
+// Raise this revision whenever a KStorm edit changes a shader.
+            hash_obj.update("ks-shaders-v1");
+// </KS:KS>
             current_cache_version = hash_obj.digest();
 
             old_cache_version = LLUUID(gSavedSettings.getString("RenderShaderCacheVersion"));
@@ -689,6 +699,9 @@ void LLViewerShaderMgr::setShaders()
 
     unloadShaders();
 
+    // <KS:KS> Glow before this load, to rebuild the draw info below when it comes back on.
+    const bool ks_glow_before = LLPipeline::sRenderGlow;
+    // </KS:KS>
     LLPipeline::sRenderGlow = gSavedSettings.getBOOL("RenderGlow");
     LLPipeline::RenderAvatarCloth = gSavedSettings.getBOOL("RenderAvatarCloth");
     LLPipeline::sRenderTransparentWater = gSavedSettings.getBOOL("RenderTransparentWater");
@@ -842,6 +855,19 @@ void LLViewerShaderMgr::setShaders()
     gPipeline.createGLBuffers();
 
     finalizeShaderList();
+
+    // <KS:KS> A face with Glow joins the glow pass only when its spatial group's draw info is built
+    // while sRenderGlow is on (LLVolumeGeometryManager, registerFace with PASS_GLOW). Nothing rebuilt
+    // them when glow came back on, so groups built while it was off stayed without glow until each
+    // was rebuilt for another reason (a right-click, an edit). KStorm's Motion mode turns glow off at
+    // login and on every teleport, before the world is built, so glow went missing after each one
+    // (bugs/LL-glow-pass-not-rebuilt.md). Rebuild every group's draw info when glow comes back on,
+    // as Highlight Transparent does on its toggle.
+    if (!ks_glow_before && LLPipeline::sRenderGlow && LLWorld::instanceExists())
+    {
+        gPipeline.rebuildDrawInfo();
+    }
+    // </KS:KS>
 
     reentrance = false;
 }
@@ -1062,6 +1088,9 @@ bool LLViewerShaderMgr::loadShadersWater()
         gWaterProgram.mShaderFiles.clear();
         gWaterProgram.mShaderFiles.push_back(make_pair("environment/waterV.glsl", GL_VERTEX_SHADER));
         gWaterProgram.mShaderFiles.push_back(make_pair("environment/waterF.glsl", GL_FRAGMENT_SHADER));
+        // <KS:KS> Distance bands library.
+        gWaterProgram.mShaderFiles.push_back(make_pair("deferred/ksBandsF.glsl", GL_FRAGMENT_SHADER));
+        // </KS:KS>
         gWaterProgram.clearPermutations();
         if (LLPipeline::sRenderTransparentWater)
         {
@@ -1297,6 +1326,9 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         // <AS:Chanayane> Unload the self-lighting floater's background isolate shader.
         ASBackgroundIsolate::unloadShader();
         // </AS:Chanayane>
+        // <KS:KS> Unload the distance bands shader.
+        KSBands::unloadShader();
+        // </KS:KS>
         // <KS:KS> Unload the dark My Lights spot shader.
         KSDarkLight::unloadShader();
         // </KS:KS>
@@ -2346,6 +2378,9 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         gHazeProgram.clearPermutations();
         gHazeProgram.mShaderFiles.push_back(make_pair("deferred/softenLightV.glsl", GL_VERTEX_SHADER));
         gHazeProgram.mShaderFiles.push_back(make_pair("deferred/hazeF.glsl", GL_FRAGMENT_SHADER));
+        // <KS:KS> Distance bands library.
+        gHazeProgram.mShaderFiles.push_back(make_pair("deferred/ksBandsF.glsl", GL_FRAGMENT_SHADER));
+        // </KS:KS>
 
         add_common_permutations(&gHazeProgram);
 
@@ -3181,6 +3216,13 @@ bool LLViewerShaderMgr::loadShadersDeferred()
         ASBackgroundIsolate::createShader(mShaderLevel[SHADER_DEFERRED]);
     }
     // </AS:Chanayane>
+
+    // <KS:KS> Build the distance bands pass; optional, failure only disables it.
+    if (success)
+    {
+        KSBands::createShader(mShaderLevel[SHADER_DEFERRED]);
+    }
+    // </KS:KS>
 
     // <KS:KS> Build the dark My Lights spot pass; optional, failure only disables it.
     if (success)

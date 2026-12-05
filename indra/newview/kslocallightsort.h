@@ -43,6 +43,9 @@ public:
     // LLToolCamera::pickCallback() where it moves the camera focus.
     static void setSubject(const LLPickInfo& pick);
 
+    // The subject in agent coordinates; false when there is none.
+    static bool getSubject(LLVector3& out);
+
     // Fills out with the entries of lights in render-priority order: set
     // order (camera distance) when disabled, subject distance when enabled.
     static void order(const LLPipeline::light_set_t& lights,

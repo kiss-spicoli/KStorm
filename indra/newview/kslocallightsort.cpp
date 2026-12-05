@@ -89,6 +89,11 @@ bool KSLocalLightSort::enabled()
     return subject_sort;
 }
 
+bool KSLocalLightSort::getSubject(LLVector3& out)
+{
+    return get_subject_agent(out);
+}
+
 void KSLocalLightSort::setSubject(const LLPickInfo& pick)
 {
     if (pick.mPosGlobal.isExactlyZero())

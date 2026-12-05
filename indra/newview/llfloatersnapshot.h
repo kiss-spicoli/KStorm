@@ -157,6 +157,7 @@ public:
     /*virtual*/ void onOpen(const LLSD& key);
     /*virtual*/ void onClose(bool app_quitting);    // <FS:Ansariel> FIRE-16043: Remember last used snapshot option
     /*virtual*/ S32 notify(const LLSD& info);
+    /*virtual*/ void draw(); // <KS:KS>
 
     static void update();
 
@@ -179,6 +180,19 @@ public:
     // <FS:Ansariel> FIRE-16145: CTRL-SHIFT-S doesn't update the snapshot anymore
 private:
     bool mIsOpen;
+
+    // <KS:KS> Save under Refresh, which works through the active panel's own button, and the camera toggles
+    LLUICtrl* ksActiveActionCtrl();
+    void ksOnSave(LLUICtrl* ctrl);
+
+    LLUICtrl* mKSSaveFlyout = nullptr;
+    LLButton* mKSActionBtn = nullptr;
+    LLUICtrl* mKSUnsavedLbl = nullptr;
+    LLUICtrl* mKSStatsLbl = nullptr;
+    std::string mKSStats;
+    LLButton* mKSCameraEffectsBtn = nullptr;
+    LLButton* mKSCameraPositionsBtn = nullptr;
+    // </KS:KS>
 };
 
 ///----------------------------------------------------------------------------

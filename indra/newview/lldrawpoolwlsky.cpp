@@ -475,6 +475,11 @@ void LLDrawPoolWLSky::renderHeavenlyBodies()
 
                 sun_shader->uniform4fv(LLShaderMgr::DIFFUSE_COLOR, 1, color.mV);
                 sun_shader->uniform1f(LLShaderMgr::BLEND_FACTOR, blend_factor);
+                // <KS:KS> Sun disc gain (KSSunDiscGain, sunDiscF.glsl): the image alone is at most white.
+                static LLCachedControl<F32> ks_sun_disc_gain(gSavedSettings, "KSSunDiscGain", 1.f);
+                static const LLStaticHashedString ks_sun_disc_gain_name("ks_sun_disc_gain");
+                sun_shader->uniform1f(ks_sun_disc_gain_name, llmax((F32)ks_sun_disc_gain, 0.f));
+                // </KS:KS>
 
                 // <AS:Chanayane> Preserve the glow mask for a procedural disc
                 // so only its explicit configurable halo is generated.
@@ -533,6 +538,11 @@ void LLDrawPoolWLSky::renderHeavenlyBodies()
             moon_shader->uniform4fv(LLShaderMgr::DIFFUSE_COLOR, 1, color.mV);
             //moon_shader->uniform1f(LLShaderMgr::BLEND_FACTOR, blend_factor);
             moon_shader->uniform3fv(LLShaderMgr::DEFERRED_MOON_DIR, 1, psky->getMoonDirection().mV); // shader: moon_dir
+            // <KS:KS> Moon disc gain (KSMoonDiscGain, moonF.glsl): Moon Disk Brightness stops at 1.
+            static LLCachedControl<F32> ks_moon_disc_gain(gSavedSettings, "KSMoonDiscGain", 1.f);
+            static const LLStaticHashedString ks_moon_disc_gain_name("ks_moon_disc_gain");
+            moon_shader->uniform1f(ks_moon_disc_gain_name, llmax((F32)ks_moon_disc_gain, 0.f));
+            // </KS:KS>
 
             face->renderIndexed();
 

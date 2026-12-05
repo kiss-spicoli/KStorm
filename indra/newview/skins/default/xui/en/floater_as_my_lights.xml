@@ -24,8 +24,13 @@
   <!-- Left column: editor for the selected light -->
   <text type="string" length="1" follows="left|top" height="16" layout="topleft" left="15" name="as_light_name_label" top="36" width="60">Name</text>
   <!-- <KS:KS> tool_tip added </KS:KS> -->
-  <line_editor follows="left|top" height="20" layout="topleft" left="70" name="as_light_name" tool_tip="Name of this light." top="34" width="220" max_length_chars="63" />
-  <check_box follows="left|top" height="16" label="On" layout="topleft" left="300" name="ks_light_on" top="36" width="60" value="true" tool_tip="Turns this light on or off, keeping its settings. Enable My Lights still switches every light at once." />
+  <!-- <KS:KS> Rigs as groups: Name narrowed (was width="220") for the Rig box, On narrowed (was width="60") for Rig on -->
+  <line_editor follows="left|top" height="20" layout="topleft" left="70" name="as_light_name" tool_tip="Name of this light." top="34" width="120" max_length_chars="63" />
+  <text type="string" length="1" follows="left|top" height="16" layout="topleft" left="196" name="ks_light_rig_label" top="36" width="24">Rig</text>
+  <line_editor follows="left|top" height="20" layout="topleft" left="222" name="ks_light_rig" tool_tip="The rig this light belongs to. Load preset and Add rig give it; type another name to move the light to that rig, or clear it. Rig on switches the lights of one rig together, and Add rig replaces them." top="34" width="70" max_length_chars="63" />
+  <check_box follows="left|top" height="16" label="On" layout="topleft" left="300" name="ks_light_on" top="36" width="42" value="true" tool_tip="Turns this light on or off, keeping its settings. Enable My Lights still switches every light at once." />
+  <check_box follows="left|top" height="16" label="Rig on" layout="topleft" left="345" name="ks_light_rig_on" top="36" width="70" value="true" tool_tip="Turns every light of this light's rig on or off together, keeping their settings and their own On. Enable My Lights still switches every light at once." />
+  <!-- </KS:KS> -->
 
   <!-- Placement: Follow avatar (joint presets + offsets) or Fixed (camera placement + region position) -->
   <text type="string" length="1" follows="left|top" font="SansSerifSmallBold" height="14" layout="topleft" left="15" name="as_light_presets_label" top="62" width="70">Placement</text>
@@ -116,24 +121,35 @@
     <combo_box.item label="Active here" name="active" value="active" />
     <combo_box.item label="All lights" name="all" value="all" />
   </combo_box>
-  <scroll_list draw_heading="false" follows="left|top" layout="topleft" left="420" top="28" height="170" width="205" name="as_light_list" draw_stripes="true" multi_select="false">
+  <!-- <KS:KS> Update light: the list shortened by a button row (was height="170"), Add and Delete Light moved up (were top="202") -->
+  <scroll_list draw_heading="false" follows="left|top" layout="topleft" left="420" top="28" height="144" width="205" name="as_light_list" draw_stripes="true" multi_select="false">
     <scroll_list.columns label="Name" name="name" dynamic_width="true" />
   </scroll_list>
   <!-- <KS:KS> tool_tip added </KS:KS> -->
-  <button follows="left|top" height="22" layout="topleft" left="420" name="as_light_add" tool_tip="Adds a new light to the list." top="202" width="98" label="Add Light" />
+  <button follows="left|top" height="22" layout="topleft" left="420" name="as_light_add" tool_tip="Adds a new light to the list." top="176" width="98" label="Add Light" />
   <!-- <KS:KS> tool_tip added </KS:KS> -->
-  <button follows="left|top" height="22" layout="topleft" left="527" name="as_light_delete" tool_tip="Deletes the selected light." top="202" width="98" label="Delete Light" />
+  <button follows="left|top" height="22" layout="topleft" left="527" name="as_light_delete" tool_tip="Deletes the selected light." top="176" width="98" label="Delete Light" />
+  <button follows="left|top" height="22" layout="topleft" left="420" name="ks_light_update_light" tool_tip="Saves this light's settings into every saved rig that holds a light of the same name. Each rig keeps its own rig and Rig on for it." top="202" width="205" label="Update light in rigs" />
+  <!-- </KS:KS> -->
   <button follows="left|top" height="22" layout="topleft" left="420" name="ks_light_clear_region" top="228" width="98" label="Clear region" tool_tip="Deletes every fixed light placed in the region you are in, after confirmation." />
   <button follows="left|top" height="22" layout="topleft" left="527" name="ks_light_clear_away" top="228" width="98" label="Clear away" tool_tip="Deletes every fixed light in regions that are not loaded, after confirmation." />
 
-  <text type="string" length="1" follows="left|top" font="SansSerifSmallBold" height="14" layout="topleft" left="420" name="as_light_presets_header" top="262" width="200">Rig presets</text>
+  <!-- <KS:KS> Rigs as groups: the header narrowed (was width="200") for This region only, moved up from top="307" -->
+  <text type="string" length="1" follows="left|top" font="SansSerifSmallBold" height="14" layout="topleft" left="420" name="as_light_presets_header" top="262" width="100">Rig presets</text>
+  <check_box follows="left|top" height="16" label="This region only" layout="topleft" left="527" name="ks_light_preset_region_only" top="261" width="100" tool_tip="Save only the fixed lights placed in this region. Loading such a preset replaces only that region's fixed lights and leaves all other lights alone." />
+  <!-- </KS:KS> -->
   <line_editor follows="left|top" height="20" layout="topleft" left="420" name="as_light_preset_name" top="280" width="205" max_length_chars="63" tool_tip="Name for Save preset." />
   <!-- <KS:KS> tool_tip added </KS:KS> -->
   <button follows="left|top" height="22" layout="topleft" left="420" name="as_light_save_preset" tool_tip="Saves the lights as a preset, under the name above." top="304" width="98" label="Save preset..." />
-  <check_box follows="left|top" height="16" label="This region only" layout="topleft" left="527" name="ks_light_preset_region_only" top="307" width="100" tool_tip="Save only the fixed lights placed in this region. Loading such a preset replaces only that region's fixed lights and leaves all other lights alone." />
+  <!-- <KS:KS> Update rig beside Save preset, both of which write (was beside Load at top="356") -->
+  <button follows="left|top" height="22" layout="topleft" left="527" name="ks_light_update_preset" tool_tip="Load, add or save a rig first. Update then saves the lights back over it." top="304" width="98" label="Update rig" />
+  <!-- </KS:KS> -->
   <combo_box allow_text_entry="false" follows="left|top" height="23" layout="topleft" left="420" name="as_light_preset_combo" top="330" width="205" tool_tip="Presets saved to disk." />
   <!-- <KS:KS> tool_tip added </KS:KS> -->
-  <button follows="left|top" height="22" layout="topleft" left="420" name="as_light_load_preset" tool_tip="Loads the preset chosen below, replacing the current lights." top="356" width="205" label="Load preset..." />
+  <!-- <KS:KS> Add rig beside Load (Load was width="205"; its tool_tip was "Loads the preset chosen below, replacing the current lights.") -->
+  <button follows="left|top" height="22" layout="topleft" left="420" name="as_light_load_preset" tool_tip="Loads the rig chosen above, replacing the current lights." top="356" width="98" label="Load preset..." />
+  <button follows="left|top" height="22" layout="topleft" left="527" name="ks_light_add_preset" tool_tip="Loads the rig chosen above on top of the current lights. Lights of the same rig are replaced, so adding a rig again refreshes it; every other light stays." top="356" width="98" label="Add rig" />
+  <!-- </KS:KS> -->
 
   <check_box follows="left|top" height="16" label="No eye highlights" layout="topleft" left="420" name="as_light_no_eye_specular" top="392" width="205" control_name="ASLightRigNoEyeSpecular" tool_tip="Removes My Lights specular highlights (catchlights) from your avatar's eyes. Eyes still receive the light's diffuse illumination. Shader backend only." />
   <!-- <KS:KS> Eye mask radius (ASLightRigEyeMaskRadius), previously Debug Settings only -->

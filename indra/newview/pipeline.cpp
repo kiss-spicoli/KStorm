@@ -79,6 +79,9 @@
 // <KS:KS> Dark My Lights spots.
 #include "ksdarklight.h"
 // </KS:KS>
+// <KS:KS> Distance bands.
+#include "ksbands.h"
+// </KS:KS>
 
 #include "pipeline.h"
 
@@ -8951,6 +8954,13 @@ bool LLPipeline::renderSnapshotFrame(LLRenderTarget* src, LLRenderTarget* dst)
         LLShaderMgr::SNAPSHOT_BORDER_THICKNESS,
         (GLfloat)border_thickness);
 
+    // <KS:KS> 10, the bottom of the slider, is the original look, with no gray veil over the area outside the frame. 90 is
+    // almost flat gray. The range is also enforced here, since Debug Settings can set any value.
+    static LLCachedControl<F32> frame_opacity(gSavedSettings, "KSSnapshotFrameOpacity", 10.f);
+    static LLStaticHashedString s_haze_veil("haze_veil");
+    shader->uniform1f(s_haze_veil, (llclamp((F32)frame_opacity, 10.f, 90.f) - 10.f) / 90.f);
+    // </KS:KS>
+
     // Guides are rendered in a later UI pass; no additional uniforms required here.
 
     mScreenTriangleVB->setBuffer();
@@ -9311,7 +9321,10 @@ void LLPipeline::renderFinalize()
         // resolution/aspect changes cannot alter lighting or tiled exposure.
         // generateLuminance(&mRT->screen, &mLuminanceMap);
         // generateExposure(&mLuminanceMap, &mExposureMap);
-        if (!gSnapshot)
+        // <KS:KS> Distance bands hold auto-exposure, which would otherwise undo them on the whole picture.
+        // if (!gSnapshot)
+        if (!gSnapshot && !KSBands::holdExposure())
+        // </KS:KS>
         {
             generateLuminance(&mRT->screen, &mLuminanceMap);
 
@@ -9528,6 +9541,9 @@ void LLPipeline::renderFinalize()
     // isolate mode is active.
     ASBackgroundIsolate::render(mRT->deferredScreen, *mScreenTriangleVB);
     // </AS:Chanayane>
+    // <KS:KS> Distance bands: the Show bands overlay on the finished picture.
+    KSBands::renderShow(mRT->deferredScreen, *mScreenTriangleVB);
+    // </KS:KS>
 
     // <AS:Chanayane> Darken the completed 3D image with the optional vignette,
     // after additive lens flares and before snapshot guides and UI overlays.
@@ -10086,6 +10102,10 @@ void LLPipeline::renderDeferredLighting()
         ASBackgroundIsolate::renderBaseLayer(mRT->deferredScreen, mExposureMap,
                                              *mScreenTriangleVB);
         // </AS:Chanayane>
+        // <KS:KS> Distance bands: scale sun, ambient and sky by distance before any local
+        // light adds to them, so My Lights stay as they are.
+        KSBands::render(mRT->deferredScreen, *mScreenTriangleVB);
+        // </KS:KS>
 
         static LLCachedControl<S32> local_light_count(gSavedSettings, "RenderLocalLightCount", 256);
         static LLCachedControl<S32> probe_level(gSavedSettings, "RenderReflectionProbeLevel", 0);
@@ -10565,6 +10585,9 @@ void LLPipeline::doAtmospherics()
 
         LL_PROFILE_GPU_ZONE("haze");
         bindDeferredShader(haze_shader, nullptr, &mWaterDis);
+        // <KS:KS> Distance bands: haze scales with the surface behind it (hazeF.glsl).
+        KSBands::bindUniforms(haze_shader);
+        // </KS:KS>
 
         LLEnvironment& environment = LLEnvironment::instance();
         // <AS:Chanayane> Keep deferred haze on the same smooth celestial

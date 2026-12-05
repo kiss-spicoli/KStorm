@@ -2,16 +2,47 @@
 <floater
     name="snapshot_guide_settings"
     title="Frame Guide Settings"
+    save_rect="true"
     can_dock="false"
     can_resize="false"
     width="250"
-    height="120"
+    height="166"
     min_height="140"
     min_width="280"
     layout="topleft">
+        <!-- <KS:KS> Frame Opacity, then Show framing guide, moved from the Snapshot floater, come first. The floater's height was 120,
+             and color_and_appearance_label's top was 5. -->
+        <slider
+            enabled_control="FSSnapshotShowCaptureFrame"
+            control_name="KSSnapshotFrameOpacity"
+            label="Frame Opacity"
+            label_width="95"
+            layout="topleft"
+            left="10"
+            top="5"
+            width="230"
+            height="18"
+            initial_value="10"
+            min_val="10"
+            max_val="90"
+            increment="1"
+            decimal_digits="0"
+            name="frame_opacity"
+            tool_tip="Opacity of the gray haze outside the capture frame in the main view. 10 is the lightest, and 90 is almost flat gray." />
+        <check_box
+            enabled_control="FSSnapshotShowCaptureFrame"
+            control_name="FSSnapshotShowGuides"
+            label="Show framing guide"
+            tool_tip="Show framing guide (rule of thirds) inside the snapshot frame"
+            layout="topleft"
+            left="10"
+            top_pad="6"
+            width="150"
+            height="16"
+            name="show_guides" />
         <text
             name="color_and_appearance_label"
-            top="5"
+            top_pad="6"
             left="10"
             layout="topleft"
             follows="top|left"

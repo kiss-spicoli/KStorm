@@ -8,6 +8,7 @@
 #define KS_FLOATERCAMERAPOSITIONS_H
 
 #include "kscamerapositions.h"
+#include "ksfloaterlightingpane.h"
 #include "llfloater.h"
 
 #include <boost/signals2.hpp>
@@ -24,8 +25,9 @@ class LLTextBox;
 // of this sim and connected sims (labeled) can be applied and edited; other sims' (dimmed and
 // labeled, hidden while Show disconnected is off) reached by Teleport and deleted.
 // Closing it turns Lock Camera off and resets the view. It resizes in height only (the list
-// grows); its size is saved.
-class KSFloaterCameraPositions : public LLFloater
+// grows); its size is saved. A KStorm Lighting pane: the launcher's first button opens it, and it
+// docks beside the launcher, tears off and docks again like the others.
+class KSFloaterCameraPositions : public KSFloaterLightingPaneBase
 {
 public:
     explicit KSFloaterCameraPositions(const LLSD& key);

@@ -100,6 +100,9 @@ bool KSFloaterLighting::postBuild()
 
     mFullWidth = getRect().getWidth();
 
+    // Camera Positioning first, above Quick: the scene's camera comes before its light.
+    // Docks like a KStorm pane (KSFloaterCameraPositions is one).
+    addEntry("camera_positions", "ks_camera_positions");
     addEntry("quick", "ks_lighting_quick",
         []() { return std::string(gSavedSettings.getBOOL("KSSetEnvironment") ? "KS Reference" : ""); },
         { "KSSetEnvironment" });
@@ -179,6 +182,9 @@ bool KSFloaterLighting::postBuild()
     addEntry("exposure", "ks_lighting_exposure",
         []() { return formatF32(gSavedSettings.getF32("RenderExposure"), 1); },
         { "RenderExposure" });
+    addEntry("distance_bands", "ks_lighting_distance_bands",
+        []() { return std::string(gSavedSettings.getBOOL("KSBandsEnabled") ? "on" : "off"); },
+        { "KSBandsEnabled" });
     addEntry("glow", "ks_lighting_glow",
         []() { return std::string(gSavedSettings.getBOOL("RenderGlow") ? "on" : "off"); },
         { "RenderGlow" });
@@ -258,7 +264,7 @@ void KSFloaterLighting::addEntry(const std::string& key, const std::string& floa
             {
                 // Our panes open fully or close; the oversized AyaneStorm floaters open with their
                 // proxy headers or close; others open, come forward or close.
-                if (floater.compare(0, 12, "ks_lighting_") == 0)
+                if (floater.compare(0, 12, "ks_lighting_") == 0 || floater == "ks_camera_positions")
                 {
                     onPaneButton(mEntries[index]);
                 }
@@ -504,6 +510,15 @@ void KSFloaterLighting::onOpen(const LLSD& key)
     {
         gSavedSettings.setBOOL("KSLightingFirstOpenDone", true);
         applyFirstOpenLayout();
+    }
+    // Camera Positioning joined the launcher on 2026-11-08: an install laid out before that gets
+    // it docked on the left once, like the first-open layout's panes. Torn off later, it stays off.
+    if (!gSavedSettings.getBOOL("KSLightingCameraPositionsDocked"))
+    {
+        gSavedSettings.setBOOL("KSLightingCameraPositionsDocked", true);
+        std::map<std::string, bool> docked = loadDocked();
+        docked.emplace("ks_camera_positions", false);
+        saveDocked(docked);
     }
 }
 

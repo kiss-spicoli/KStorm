@@ -61,9 +61,12 @@ namespace
             });
     }
 
-    std::string detailsText(const KSCameraPositions::View& view)
+    // Shows the position in whole meters. The record keeps its full precision, and Apply uses that.
+    std::string detailsText(const KSCameraPositions::Record& record)
     {
-        return llformat("x %.1f  y %.1f  z %.1f\nyaw %.0f%s  pitch %.0f%s  roll %.0f%s  zoom %.2fx",
+        const KSCameraPositions::View& view = record.mView;
+        return llformat("%s  x %.0f  y %.0f  z %.0f\nyaw %.0f%s  pitch %.0f%s  roll %.0f%s  zoom %.2fx",
+            record.mRegion.c_str(),
             view.mPosition.mV[VX], view.mPosition.mV[VY], view.mPosition.mV[VZ],
             view.mYaw, DEGREE.c_str(), view.mPitch, DEGREE.c_str(), view.mRoll, DEGREE.c_str(),
             KSCameraPositions::zoomFactor(view.mViewAngle));
@@ -105,7 +108,7 @@ namespace
 // Floater
 
 KSFloaterCameraPositions::KSFloaterCameraPositions(const LLSD& key)
-    : LLFloater(key)
+    : KSFloaterLightingPaneBase(key)
 {
 }
 
@@ -158,6 +161,7 @@ bool KSFloaterCameraPositions::postBuild()
     // corner handles). save_rect keeps the height across closing and sessions.
     enableResizeCtrls(true, false, true);
     refreshList();
+    initPaneSize();     // the full size, for collapsing to the header bar when docked
     return true;
 }
 
@@ -203,7 +207,7 @@ void KSFloaterCameraPositions::onClose(bool app_quitting)
     {
         KSCameraPositions::unlockAndReset();
     }
-    LLFloater::onClose(app_quitting);
+    KSFloaterLightingPaneBase::onClose(app_quitting);
 }
 
 void KSFloaterCameraPositions::draw()
@@ -216,7 +220,7 @@ void KSFloaterCameraPositions::draw()
     }
     // The Camera Controls toggle shows pressed while that floater is open, however it was opened.
     mControlsButton->setToggleState(LLFloaterReg::instanceVisible(cameraControls()));
-    LLFloater::draw();
+    KSFloaterLightingPaneBase::draw();
 }
 
 void KSFloaterCameraPositions::selectPosition(const std::string& region, const std::string& name)
@@ -333,7 +337,9 @@ void KSFloaterCameraPositions::refreshButtons()
     apply->setToolTip(getString(teleport ? "teleport_tip" : "apply_tip"));
     apply->setEnabled(available || (record && KSCameraPositions::canTeleport(*record)));
     getChild<LLUICtrl>("ks_camera_save")->setEnabled(region);
-    getChild<LLUICtrl>("ks_camera_update")->setEnabled(available);
+    // A shot's record stays the view of that photo: Update would leave the two not matching.
+    const bool shot = record && !record->mShotSavedTo.empty();
+    getChild<LLUICtrl>("ks_camera_update")->setEnabled(available && !shot);
     getChild<LLUICtrl>("ks_camera_rename")->setEnabled(available);
     getChild<LLUICtrl>("ks_camera_delete")->setEnabled(record != nullptr);
     mLockButton->setToggleState(KSCameraPositions::isLocked());
@@ -341,7 +347,16 @@ void KSFloaterCameraPositions::refreshButtons()
     // Lock Camera blocks the roll keys too (KSCameraPositions::blocksAction()).
     mRollLeftButton->setEnabled(!KSCameraPositions::isLocked());
     mRollRightButton->setEnabled(!KSCameraPositions::isLocked());
-    mDetails->setText(record ? detailsText(record->mView) : std::string());
+    mDetails->setText(record ? detailsText(*record) : std::string());
+    if (shot)
+    {
+        mDetails->setToolTip("Saved to " + record->mShotSavedTo
+            + (record->mShotLook.empty() ? std::string(". No Look active.") : ". Look: " + record->mShotLook + "."));
+    }
+    else
+    {
+        mDetails->setToolTip(LLStringExplicit(""));
+    }
 }
 
 void KSFloaterCameraPositions::onApply()

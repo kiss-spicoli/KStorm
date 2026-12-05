@@ -17,6 +17,7 @@ uniform vec4 ks_hocc_a[4];   // xyz = axis start (view space), w = radius
 uniform vec3 ks_hocc_b[4];   // axis end (view space)
 uniform vec4 ks_hocc_params;  // x light strength, y softness, z AO strength, w open angle
 uniform vec4 ks_hocc_params2; // x AO fade (m), y AO inside (m), z AO normal weight, w debug view
+uniform vec4 ks_hocc_params3; // x shape blend (m), 0 = hard joins; yzw unused
 
 // Per-fragment state, written by ksHairAO() before any light factor.
 float ks_hocc_ao_value = 1.0;
@@ -95,24 +96,63 @@ float ksHairAO(vec3 p, vec3 n)
         return 1.0;
     }
 
+    // Signed distance to each shape surface and the outward direction from it.
+    float sd[4];
+    vec3 dir[4];
     float best = 1e6;
+    vec3 best_dir = vec3(0.0, 0.0, 1.0);
     for (int i = 0; i < 4; ++i)
     {
+        sd[i] = 1e6;
+        dir[i] = vec3(0.0, 0.0, 1.0);
         if (i >= ks_hocc_count)
         {
-            break;
+            continue;
         }
         vec3 dv = p - ksHairAxisPoint(i, p);
         float len = length(dv);
-        float sd = len - ks_hocc_a[i].w;
-        if (sd < best)
+        sd[i] = len - ks_hocc_a[i].w;
+        dir[i] = len > 1e-5 ? dv / len : vec3(0.0, 0.0, 1.0);
+        if (sd[i] < best)
         {
-            best = sd;
-            ks_hocc_out = len > 1e-5 ? dv / len : vec3(0.0, 0.0, 1.0);
+            best = sd[i];
+            best_dir = dir[i];
         }
     }
 
-    float ao = smoothstep(-ks_hocc_params2.y, ks_hocc_params2.x, best);
+    // Blend: where shapes meet, a hard min() leaves a crease in the distance
+    // and a jump in the outward direction, which show as edges. A polynomial
+    // smooth min rounds the joins over k metres (exactly min() beyond k), and
+    // the direction is weighted the same way so it turns instead of flipping.
+    float d = best;
+    ks_hocc_out = best_dir;
+    float k = ks_hocc_params3.x;
+    if (k > 1e-4)
+    {
+        d = sd[0];
+        vec3 out_sum = vec3(0.0);
+        for (int i = 0; i < 4; ++i)
+        {
+            if (i >= ks_hocc_count)
+            {
+                break;
+            }
+            if (i > 0)
+            {
+                float h = max(k - abs(d - sd[i]), 0.0) / k;
+                d = min(d, sd[i]) - h * h * k * 0.25;
+            }
+            float w = max(1.0 - (sd[i] - best) / k, 0.0);
+            out_sum += dir[i] * (w * w);
+        }
+        float out_len = length(out_sum);
+        if (out_len > 1e-5)
+        {
+            ks_hocc_out = out_sum / out_len;
+        }
+    }
+
+    float ao = smoothstep(-ks_hocc_params2.y, ks_hocc_params2.x, d);
     float nlen = length(n);
     if (nlen > 1e-5)
     {

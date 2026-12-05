@@ -8,6 +8,7 @@
 
 #include "kscamerapositions.h"
 
+#include "kslightingpresets.h"
 #include "llagent.h"
 #include "llagentcamera.h"
 #include "llapp.h"
@@ -99,6 +100,11 @@ namespace
         {
             data["origin"] = record.mOrigin.getValue();
         }
+        if (!record.mShotSavedTo.empty())
+        {
+            data["shot_saved_to"] = record.mShotSavedTo;
+            data["shot_look"] = record.mShotLook;
+        }
         return data;
     }
 
@@ -118,6 +124,8 @@ namespace
             record.mOrigin.setValue(data["origin"]);
             record.mHasOrigin = true;
         }
+        record.mShotSavedTo = data["shot_saved_to"].asString();
+        record.mShotLook = data["shot_look"].asString();
         return record;
     }
 
@@ -473,6 +481,43 @@ bool KSCameraPositions::currentView(View& view)
     return true;
 }
 
+bool KSCameraPositions::captureShot(Record& record)
+{
+    record = Record();
+    View view;
+    if (!currentView(view))
+    {
+        return false;
+    }
+    const LLViewerRegion* region = cameraRegionPtr();
+    record.mName = "Shot " + LLDate::now().toLocalDateString("%Y-%m-%d %H:%M:%S");
+    record.mRegion = region->getName();
+    record.mGrid = currentGrid();
+    record.mView = view;
+    record.mOrigin = region->getOriginGlobal();
+    record.mHasOrigin = true;
+    record.mShotLook = KSLightingPresets::active();
+    return true;
+}
+
+bool KSCameraPositions::addShot(const Record& captured, const std::string& saved_to)
+{
+    if (captured.mName.empty() || captured.mRegion.empty())
+    {
+        return false;
+    }
+    Record record = captured;
+    record.mShotSavedTo = saved_to;
+    for (S32 number = 2; findIn(record.mName, record.mRegion) != sRecords.end(); ++number)
+    {
+        record.mName = captured.mName + llformat(" (%d)", number);
+    }
+    sRecords.push_back(record);
+    save();
+    changed();
+    return true;
+}
+
 bool KSCameraPositions::saveCurrent(const std::string& name)
 {
     std::string label = name;
@@ -495,6 +540,8 @@ bool KSCameraPositions::saveCurrent(const std::string& name)
         it = sRecords.end() - 1;
     }
     it->mView = view;
+    it->mShotSavedTo.clear();   // replacing a shot's record: it no longer shows that shot
+    it->mShotLook.clear();
     it->mOrigin = region_ptr->getOriginGlobal();
     it->mHasOrigin = true;
     save();

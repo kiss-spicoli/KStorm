@@ -37,11 +37,13 @@
 #define KS_FLOATERLIGHTINGPANE_H
 
 #include "llfloater.h"
+#include "v3color.h"
 
 #include <vector>
 
 class LLCheckBoxCtrl;
 class LLColorSwatchCtrl;
+class LLSettingsSky;
 class LLTextBox;
 class LLTextureCtrl;
 class LLUICtrl;
@@ -163,6 +165,10 @@ private:
     {
         LLUICtrl* mCtrl = nullptr;                  // slider, or the swatch for colors
         LLUICtrl* mIntensity = nullptr;             // optional, colors only
+        // With an intensity: the last hue at full brightness. A color at intensity 0 is black and
+        // has no hue of its own; the swatch keeps showing this one, so raising the intensity again
+        // brings the color back.
+        LLColor3 mHue = LLColor3::white;
         std::string mKey;
         bool mWater = false;
         bool mColor = false;
@@ -170,18 +176,23 @@ private:
 
     void connectEnvironment();
     void refreshEnvironment();
-    void onEnvCommit(const EnvBinding& binding);
+    void onEnvCommit(EnvBinding& binding);
     bool isEnvBinding(const LLView* view) const;
     void connectTexturePickers();
     void onCloudMapCommit();
     void onWaterNormalMapCommit();
+    // Sun/Moon pane: a sun or moon image picker's commit, through the given sky setter.
+    void onSkyImageCommit(LLTextureCtrl* picker, void (*set)(LLSettingsSky&, const LLUUID&));
 
     std::vector<VectorSlider> mVectorSliders;
     std::vector<boost::signals2::connection> mConnections;
     LLCheckBoxCtrl* mLightBoxes = nullptr;
+    LLTextBox* mBandEdges = nullptr;            // Distance Bands pane
     std::vector<EnvBinding> mEnvBindings;
     LLTextureCtrl* mCloudMap = nullptr;         // Clouds pane
     LLTextureCtrl* mWaterNormalMap = nullptr;   // Water pane
+    LLTextureCtrl* mSunMap = nullptr;           // Sun/Moon pane: the sky's sun image
+    LLTextureCtrl* mMoonMap = nullptr;          // Sun/Moon pane: the sky's moon image
     LLTextBox* mOrigin = nullptr;
     LLTextBox* mProbeInUse = nullptr;
     LLView* mPinnedNote = nullptr;

@@ -11297,6 +11297,17 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <integer>0</integer>
   </map>
+  <key>KSLightingCameraPositionsDocked</key>
+  <map>
+    <key>Comment</key>
+    <string>TRUE once Camera Positioning has been docked beside the KStorm Lighting launcher (its first button since 2026-11-08), so an install that had the launcher before gets it docked once. Set to FALSE to dock it again the next time the launcher opens</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
   <key>KSClearView</key>
   <map>
     <key>Comment</key>
@@ -11308,6 +11319,19 @@ Change of this parameter will affect the layout of buttons in notification toast
     <key>Value</key>
     <integer>0</integer>
   </map>
+  <!-- <KS:KS> Snapshot frame opacity -->
+  <key>KSSnapshotFrameOpacity</key>
+  <map>
+    <key>Comment</key>
+    <string>Opacity of the gray haze outside the Snapshot capture frame, from 10, the lightest, to 90, almost flat gray. Set from Frame Guide Settings.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>10.0</real>
+  </map>
+  <!-- </KS:KS> -->
   <key>KSMotionMode</key>
   <map>
     <key>Comment</key>
@@ -11386,6 +11410,43 @@ Change of this parameter will affect the layout of buttons in notification toast
     <integer>0</integer>
   </map>
   <!-- </KS:KS> -->
+  <!-- <KS:KS> Frozen water (lldrawpoolwater.cpp) -->
+  <key>KSFreezeWater</key>
+  <map>
+    <key>Comment</key>
+    <string>If TRUE, water waves stand still at one fixed phase, the same in every session: repeatable frames for visual tests and photos. Session only</string>
+    <key>Persist</key>
+    <integer>0</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
+  <!-- </KS:KS> -->
+  <!-- <KS:KS> Sun and moon disc gain (sunDiscF.glsl, moonF.glsl; lldrawpoolwlsky.cpp) -->
+  <key>KSSunDiscGain</key>
+  <map>
+    <key>Comment</key>
+    <string>Multiplies the sun disc's brightness. The sun image alone is never brighter than white, so in HDR the sky lit by the same sun (Sunlight Gain) can outshine it; raise this to make the disc bright, or blown out. 1 draws it as before. Needs a sun image or the procedural sun.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>1.0</real>
+  </map>
+  <key>KSMoonDiscGain</key>
+  <map>
+    <key>Comment</key>
+    <string>Multiplies the moon disc's brightness, on top of the sky's Moon Disk Brightness (0 to 1), so in HDR the moon can be made bright or blown out. 1 draws it as before.</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>1.0</real>
+  </map>
+  <!-- </KS:KS> -->
   <!-- <KS:KS> Camera Positioning (doc/kstorm-camera-positions.md) -->
   <key>KSCameraPositionsShowDisconnected</key>
   <map>
@@ -11397,6 +11458,195 @@ Change of this parameter will affect the layout of buttons in notification toast
     <string>Boolean</string>
     <key>Value</key>
     <integer>1</integer>
+  </map>
+  <key>KSSnapshotAddToCameraPositions</key>
+  <map>
+    <key>Comment</key>
+    <string>Each shot saved from the Snapshot floater also adds a view to Camera Positioning</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
+  <!-- </KS:KS> -->
+  <!-- <KS:KS> Distance bands (ksbands.h) -->
+  <key>KSBandsEnabled</key>
+  <map>
+    <key>Comment</key>
+    <string>If TRUE, Mid, Far and Subject scale sun, ambient and sky by distance from the camera. Local lights, My Lights included, stay as they are</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
+  <key>KSBandsShow</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: color the bands on screen (Mid amber, Far blue, Subject magenta). Never in snapshots</string>
+    <key>Persist</key>
+    <integer>0</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
+  <key>KSBandsManualEdges</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: use KSBandsInnerEdge and KSBandsOuterEdge instead of edges computed from render distance</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>0</integer>
+  </map>
+  <key>KSBandsInnerEdge</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: where Mid starts, in meters from the camera, when KSBandsManualEdges is on</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>2.5</real>
+  </map>
+  <key>KSBandsOuterEdge</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: where Far starts, in meters from the camera, when KSBandsManualEdges is on. Held at 1.6 x the inner edge or more</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>12.5</real>
+  </map>
+  <key>KSBandsMidExposure</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Mid brightness in stops</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
+  <key>KSBandsMidTint</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Mid tint</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array><real>1.0</real><real>1.0</real><real>1.0</real><real>1.0</real></array>
+  </map>
+  <key>KSBandsFarExposure</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Far brightness in stops, sky included</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
+  <key>KSBandsFarTint</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Far tint, sky included</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array><real>1.0</real><real>1.0</real><real>1.0</real><real>1.0</real></array>
+  </map>
+  <key>KSBandsWaterNearExposure</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Near water brightness in stops, on top of the base Look, what shows through it included</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
+  <key>KSBandsWaterMidExposure</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Mid water brightness in stops, on top of the Mid band, what shows through it included</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
+  <key>KSBandsWaterFarExposure</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Far water brightness in stops, on top of the Far band, what shows through it included</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
+  <key>KSBandsSubjectLinkMid</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: the Subject takes the Mid brightness and tint</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Boolean</string>
+    <key>Value</key>
+    <integer>1</integer>
+  </map>
+  <key>KSBandsSubjectExposure</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Subject brightness in stops, when KSBandsSubjectLinkMid is off</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.0</real>
+  </map>
+  <key>KSBandsSubjectTint</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: Subject tint, when KSBandsSubjectLinkMid is off</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>Color4</string>
+    <key>Value</key>
+    <array><real>1.0</real><real>1.0</real><real>1.0</real><real>1.0</real></array>
+  </map>
+  <key>KSBandsSubjectRadius</key>
+  <map>
+    <key>Comment</key>
+    <string>Distance bands: radius in meters of the sphere around the subject. 0 turns the Subject band off</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>1.25</real>
   </map>
   <!-- </KS:KS> -->
   <!-- <KS:KS> Body-proxy hair occlusion (doc/ks-hair-occlusion.md) -->
@@ -11513,6 +11763,17 @@ Change of this parameter will affect the layout of buttons in notification toast
       <real>0.0</real>
       <real>1.0</real>
     </array>
+  </map>
+  <key>KSHairOcclusionBlend</key>
+  <map>
+    <key>Comment</key>
+    <string>Hair occlusion: distance over which the darkening of neighbouring shapes blends where they meet (m, 0 = hard joins)</string>
+    <key>Persist</key>
+    <integer>1</integer>
+    <key>Type</key>
+    <string>F32</string>
+    <key>Value</key>
+    <real>0.03</real>
   </map>
   <key>KSHairOcclusionNeckRadius</key>
   <map>

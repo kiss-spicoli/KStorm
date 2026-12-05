@@ -39,6 +39,13 @@ vec4 applyWaterFogViewLinear(vec3 pos, vec4 color);
 
 void mirrorClip(vec3 pos);
 
+// <KS:KS> Distance bands (ksBandsF.glsl), and the water brightness on top (ksbands.cpp).
+vec3 ksBandGain(vec3 pos, float depth);
+void ksBandWeights(vec3 pos, float depth, out float mid_weight, out float far_weight, out float subject_weight);
+uniform vec3 ks_band_water_gain;    // Near, Mid, Far
+uniform int ks_band_water_show;
+// </KS:KS>
+
 // PBR interface
 vec2 BRDF(float NoV, float roughness);
 
@@ -430,6 +437,15 @@ void main()
 
     vec3 punctual = clamp(nl * (diffPunc + specPunc), vec3(0), vec3(10)) * sunlit_linear * shadow * atten;
     radiance *= df2.y;
+    // <KS:KS> Distance bands on the surface's own light, as on land. What shows through
+    // transparent water is the screen copy, which the bands already scaled.
+    vec3 ks_band_gain = ksBandGain(pos.xyz, 0.0);
+    radiance *= ks_band_gain;
+    punctual *= ks_band_gain;
+#ifndef TRANSPARENT_WATER
+    fb.rgb *= ks_band_gain;
+#endif
+    // </KS:KS>
     //radiance = toneMapNoExposure(radiance);
     vec3 color = vec3(0);
 // <AS:Chanayane> Attenuate only the Fresnel-reflected share (radiance,
@@ -511,6 +527,20 @@ void main()
     fade *= 60;
     fade = min(1, fade);
     color = mix(fb.rgb, color, fade);
+
+    // <KS:KS> Distance bands water brightness by band, blended at the same edges as the land:
+    // the whole water, what shows through it included. The Subject keeps the band it is in.
+    float ks_mid_weight;
+    float ks_far_weight;
+    float ks_subject_weight;
+    ksBandWeights(pos.xyz, 0.0, ks_mid_weight, ks_far_weight, ks_subject_weight);
+    color *= mix(mix(ks_band_water_gain.x, ks_band_water_gain.y, ks_mid_weight), ks_band_water_gain.z, ks_far_weight);
+    // Show bands: water in its own color; the band colors still go over it.
+    if (ks_band_water_show != 0)
+    {
+        color = mix(color, vec3(0.1, 0.9, 0.5), 0.5);
+    }
+    // </KS:KS>
 
     // <AS:Chanayane> `screenTex` already supplies volumetrics through the
     // refracted share of the water equation. Add only the camera-to-water

@@ -18,7 +18,8 @@
   <check_box follows="left|top" height="16" label="Glow &amp; bloom" layout="topleft" left="150" name="ks_group_glow" tool_tip="Saves the Glow &amp; bloom pane's values with the look." top="78" width="140" />
   <check_box follows="left|top" height="16" label="Depth of field" layout="topleft" left="150" name="ks_group_dof" tool_tip="Saves the Depth of field pane's values with the look." top="100" width="140" />
   <check_box follows="left|top" height="16" label="Vignette" layout="topleft" left="150" name="ks_group_vignette" tool_tip="Saves the Vignette pane's values with the look." top="122" width="140" />
-  <check_box follows="left|top" height="16" label="AyaneStorm floaters" layout="topleft" left="150" name="ks_group_ayanestorm" top="144" width="140" tool_tip="Settings of AyaneStorm's Environment Effects, Camera Effects and Depth of Field floaters." />
+  <check_box follows="left|top" height="16" label="Distance Bands" layout="topleft" left="150" name="ks_group_distance_bands" tool_tip="Saves the Distance Bands pane's values with the look." top="144" width="140" />
+  <check_box follows="left|top" height="16" label="AyaneStorm floaters" layout="topleft" left="150" name="ks_group_ayanestorm" top="166" width="140" tool_tip="Settings of AyaneStorm's Environment Effects, Camera Effects and Depth of Field floaters." />
   <text_editor follows="left|top" height="154" layout="topleft" left="10" name="ks_edit_text" read_only="true" top="34" visible="false" width="280" word_wrap="false" />
   <text type="string" length="1" follows="left|bottom" height="30" layout="topleft" left="10" name="ks_edit_note" text_color="LtGray_50" top="194" width="280" wrap="true" />
   <button follows="left|bottom" height="22" label="Save" layout="topleft" left="120" name="ks_edit_ok" top="228" width="80" />

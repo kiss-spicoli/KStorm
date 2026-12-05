@@ -6192,7 +6192,11 @@ bool LLViewerWindow::saveSnapshot(const std::string& filepath, S32 image_width, 
     LL_INFOS("Window") << "Saving snapshot to: " << filepath << LL_ENDL;
 
     LLPointer<LLImageRaw> raw = new LLImageRaw;
-    bool success = rawSnapshot(raw, image_width, image_height, true, false, show_ui, show_hud, do_rebuild, show_balance);
+    // <KS:KS> show_balance was passed as no_post, so a snapshot with the balance shown (every LEAP
+    // saveSnapshot, for example) skipped post-processing: color grading and the post tone map.
+    //bool success = rawSnapshot(raw, image_width, image_height, true, false, show_ui, show_hud, do_rebuild, show_balance);
+    bool success = rawSnapshot(raw, image_width, image_height, true, false, show_ui, show_hud, do_rebuild, false, show_balance);
+    // </KS:KS>
 
     if (success)
     {

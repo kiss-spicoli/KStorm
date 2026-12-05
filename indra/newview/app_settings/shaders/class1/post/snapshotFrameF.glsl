@@ -5,6 +5,7 @@ uniform vec2 screen_res;
 uniform vec4 frame_rect; // x, y, width, height (normalized 0->1)
 uniform vec3 border_color;
 uniform float border_thickness; // in pixels
+uniform float haze_veil; // <KS:KS/> 0->1, how far the area outside the frame goes toward flat gray
 
 in vec2 vary_fragcoord;
 
@@ -41,7 +42,10 @@ void main()
 
         blur_color /= float(blur_samples);
         float gray = dot(blur_color, vec3(0.299, 0.587, 0.114));
-        diff.rgb = vec3(gray);
+        // <KS:KS>
+        //diff.rgb = vec3(gray);
+        diff.rgb = mix(vec3(gray), vec3(0.5), haze_veil);
+        // </KS:KS>
     }
     else
     {

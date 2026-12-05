@@ -8,6 +8,7 @@
 
 #include "ksfloaterlightingpane.h"
 
+#include "ksbands.h"
 #include "ksfloaterlighting.h"
 #include "kslightingfields.h"
 #include "ksenvironment.h"
@@ -42,21 +43,27 @@ namespace
     const std::string WATER_COLOR_PREFIX = "waterc_";
     const std::string INTENSITY_SUFFIX = "_i";
 
-    // A control that has no effect unless a setting (a boolean counts as 0 or 1) is at least
-    // mMin, or with WHILE_OFF, while it is 0. A control listed more than once needs all of its
-    // entries; a name ending in '*' is a prefix. The panes dim these controls (design section 10).
+    // A control that has no effect unless a setting (a boolean counts as 0 or 1) is from mMin to
+    // mMax, or with WHILE_OFF, while it is 0. A control listed more than once needs all of its
+    // entries; a name ending in '*' is a prefix. The panes dim these controls (design section 10),
+    // or hide them for an entry with mHide (a choice that has its own rows, as Technique does).
     // Every setting here has its toggle on the same pane as the control, which sits indented
     // below it.
     constexpr S32 WHILE_OFF = -1;
+    constexpr bool HIDE = true;
     struct Dependency
     {
         const char* mChild;
         const char* mSetting;
         S32 mMin;
+        S32 mMax = S32_MAX;
+        bool mHide = false;
     };
     const Dependency DEPENDENCIES[] =
     {
-        // Ambient: everything under Ambient occlusion; each technique's own rows.
+        // Ambient: everything under Ambient occlusion. Only the chosen technique's own rows show
+        // (RenderAOTechnique 0 Legacy SSAO, 1 GTAO, 2 VBAO): VBAO uses GTAO's rows except Thin
+        // occluders, which it replaces with its thickness (asambientocclusion.cpp, asGTAOCommonF.glsl).
         { "ks_ao_tech_label",                "RenderDeferredSSAO",           1 },
         { "ks_ao_tech",                      "RenderDeferredSSAO",           1 },
         { "ksv_RenderSSAOEffect_x",          "RenderDeferredSSAO",           1 },
@@ -64,9 +71,18 @@ namespace
         { "ks_irr_scale",                    "RenderDeferredSSAO",           1 },
         { "ks_irr_max",                      "RenderDeferredSSAO",           1 },
         { "ssao_*",                          "RenderDeferredSSAO",           1 },
-        { "ssao_*",                          "RenderAOTechnique",            WHILE_OFF },
+        { "ssao_*",                          "RenderAOTechnique",            0, 0, HIDE },
         { "gtao_*",                          "RenderDeferredSSAO",           1 },
-        { "gtao_*",                          "RenderAOTechnique",            1 },
+        { "gtao_*",                          "RenderAOTechnique",            1, 2, HIDE },
+        { "gtao_thin",                       "RenderAOTechnique",            1, 1, HIDE },
+        { "gtao_bent_influence",             "RenderGTAOBentNormals",        1 },
+        { "vbao_*",                          "RenderDeferredSSAO",           1 },
+        { "vbao_*",                          "RenderAOTechnique",            2, 2, HIDE },
+        // Clouds: the Exact volumetric cloud settings need Volumetric Lighting on with
+        // Implementation Exact (asworldclouds.cpp, asvolumetriclighting.cpp). Both are set on
+        // AyaneStorm's Volumetric Lighting floater, so a line on the pane says so.
+        { "ks_exact_cloud_*",                "RenderVolumetricLighting",     1 },
+        { "ks_exact_cloud_*",                "RenderVolumetricLightingMode", 1, 1 },
         // Shadows: the shadow maps; spot offset needs projector shadows. The soften pass (Soften,
         // Blur size, Blur distance, AO soften) runs only with ambient occlusion on
         // (LLPipeline::renderDeferredLighting()). AO soften also needs Legacy SSAO, but Technique is
@@ -111,6 +127,13 @@ namespace
         { "water_scale_below",               "RenderTransparentWater",       1 },
         // All lights: Only Viewer Lights already hides worn lights.
         { "ks_worn_lights",                  "KSLightRigOnlyMyLights",       WHILE_OFF },
+        // Distance Bands: every band control needs Distance bands; the edges need Set edges by hand;
+        // the Subject's own values need Same as Mid off.
+        { "ks_band_*",                       "KSBandsEnabled",               1 },
+        { "ks_band_inner",                   "KSBandsManualEdges",           1 },
+        { "ks_band_outer",                   "KSBandsManualEdges",           1 },
+        { "ks_band_subject_exposure",        "KSBandsSubjectLinkMid",        WHILE_OFF },
+        { "ks_band_subject_tint*",           "KSBandsSubjectLinkMid",        WHILE_OFF },
     };
 
     bool matches(const std::string& name, const char* child)
@@ -123,23 +146,41 @@ namespace
         return name == pattern;
     }
 
+    bool dependencyMet(const Dependency& dependency)
+    {
+        LLControlVariable* control = gSavedSettings.getControl(dependency.mSetting);
+        const S32 value = control ? control->getValue().asInteger() : 0;
+        if (dependency.mMin == WHILE_OFF)
+        {
+            return value == 0;
+        }
+        return value >= dependency.mMin && value <= dependency.mMax;
+    }
+
     // Whether every dependency of the named control is met (true for a control with none).
     bool dependenciesMet(const std::string& name)
     {
         for (const Dependency& dependency : DEPENDENCIES)
         {
-            if (!matches(name, dependency.mChild))
-            {
-                continue;
-            }
-            LLControlVariable* control = gSavedSettings.getControl(dependency.mSetting);
-            const S32 value = control ? control->getValue().asInteger() : 0;
-            if (dependency.mMin == WHILE_OFF ? value != 0 : value < dependency.mMin)
+            if (matches(name, dependency.mChild) && !dependencyMet(dependency))
             {
                 return false;
             }
         }
         return true;
+    }
+
+    // Whether an unmet HIDE dependency hides the named control.
+    bool hiddenByDependency(const std::string& name)
+    {
+        for (const Dependency& dependency : DEPENDENCIES)
+        {
+            if (dependency.mHide && matches(name, dependency.mChild) && !dependencyMet(dependency))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Sky HDR Scale at or below this pins the auto-exposure range to 1 (LLPipeline::generateExposure()).
@@ -225,6 +266,13 @@ void KSFloaterLightingPaneBase::setCollapsed(bool collapsed)
     {
         return;
     }
+    if (collapsed && mFullWidth > 0 && isResizable() && !isMinimized() && !getHost()
+        && getRect().getHeight() > getHeaderHeight())
+    {
+        // A resizable pane collapsed before it was drawn (the dock button, right after the open
+        // applied its saved size): keep that size for expanding.
+        mFullHeight = getRect().getHeight();
+    }
     mCollapsed = collapsed;
     applyPaneSize();
 }
@@ -258,9 +306,15 @@ void KSFloaterLightingPaneBase::applyPaneSize()
     // Collapsed panes are header bars at half the width, so an expanded pane sticks out beyond
     // them. The top edge and the side edge facing the launcher stay put, so a docked pane
     // stays against it.
+    LLRect rect = getRect();
+    if (!mCollapsed && isResizable() && rect.getHeight() > getHeaderHeight())
+    {
+        // A pane that resizes (Camera Positioning, taller only) keeps the height it is given;
+        // expanding from the header bar restores the last one.
+        mFullHeight = rect.getHeight();
+    }
     const S32 width = mCollapsed ? mFullWidth / 2 : mFullWidth;
     const S32 height = mCollapsed ? getHeaderHeight() : mFullHeight;
-    LLRect rect = getRect();
     if (rect.getWidth() == width && rect.getHeight() == height)
     {
         return;
@@ -497,6 +551,8 @@ bool KSFloaterLightingPane::postBuild()
             });
     }
 
+    mBandEdges = findChild<LLTextBox>("ks_band_edges");
+
     connectEnvironment();
     connectQuickControls();
     fillDoFModes();
@@ -536,6 +592,23 @@ void KSFloaterLightingPane::draw()
         if (mShowAvatars->getValue().asBoolean() != on)
         {
             mShowAvatars->setValue(on);
+        }
+    }
+    // The automatic edges follow the draw distance, and a pause can start from anywhere.
+    if (mBandEdges)
+    {
+        KSBands::holdManualEdges();
+        F32 inner = 0.f;
+        F32 outer = 0.f;
+        KSBands::getEdges(inner, outer);
+        std::string text = KSBands::pausedText();
+        if (text.empty())
+        {
+            text = llformat("Mid from %.1f m, Far from %.1f m", inner, outer);
+        }
+        if (mBandEdges->getText() != text)
+        {
+            mBandEdges->setText(text);
         }
     }
     KSFloaterLightingPaneBase::draw();
@@ -644,6 +717,7 @@ void KSFloaterLightingPane::refreshDependents()
     bool env_dependents = false;
     for (LLView* view : mDependents)
     {
+        view->setVisible(!hiddenByDependency(view->getName()));
         // Sky and water fields also need an environment to edit: refreshEnvironment() sets them.
         if (isEnvBinding(view))
         {
@@ -773,7 +847,7 @@ void KSFloaterLightingPane::refreshEnvironment()
     const LLSettingsWater::ptr_t water = KSEnvironment::getDisplayWater();
     const bool legacy = KSEnvironment::isAutoAdjustedLegacy(sky);
 
-    for (const EnvBinding& binding : mEnvBindings)
+    for (EnvBinding& binding : mEnvBindings)
     {
         const bool available = binding.mWater ? water != nullptr : sky != nullptr;
         // Dimmed too while a toggle it depends on is off (DEPENDENCIES).
@@ -796,8 +870,13 @@ void KSFloaterLightingPane::refreshEnvironment()
                 if (binding.mIntensity)
                 {
                     // The swatch shows the hue at full brightness; the spinner holds the brightness.
+                    // At 0 the color is black: keep showing the last hue rather than white.
                     const F32 intensity = llmax(color.mV[0], llmax(color.mV[1], color.mV[2]));
-                    swatch->set(intensity > 0.f ? LLColor4(color * (1.f / intensity), 1.f) : LLColor4::white);
+                    if (intensity > 0.f)
+                    {
+                        binding.mHue = color * (1.f / intensity);
+                    }
+                    swatch->set(LLColor4(binding.mHue, 1.f));
                     binding.mIntensity->setValue(intensity);
                 }
                 else
@@ -827,6 +906,22 @@ void KSFloaterLightingPane::refreshEnvironment()
             mCloudMap->setValue(sky->getCloudNoiseTextureId());
         }
     }
+    if (mSunMap)
+    {
+        mSunMap->setEnabled(sky != nullptr);
+        if (sky && mSunMap->getValue().asUUID() != sky->getSunTextureId())
+        {
+            mSunMap->setValue(sky->getSunTextureId());
+        }
+    }
+    if (mMoonMap)
+    {
+        mMoonMap->setEnabled(sky != nullptr);
+        if (sky && mMoonMap->getValue().asUUID() != sky->getMoonTextureId())
+        {
+            mMoonMap->setValue(sky->getMoonTextureId());
+        }
+    }
     if (mWaterNormalMap)
     {
         mWaterNormalMap->setEnabled(water != nullptr);
@@ -854,7 +949,7 @@ void KSFloaterLightingPane::refreshEnvironment()
     mRefreshing = false;
 }
 
-void KSFloaterLightingPane::onEnvCommit(const EnvBinding& binding)
+void KSFloaterLightingPane::onEnvCommit(EnvBinding& binding)
 {
     // Read the control first: creating the local environment fires refreshEnvironment(),
     // which would reset the control to the old value.
@@ -870,6 +965,12 @@ void KSFloaterLightingPane::onEnvCommit(const EnvBinding& binding)
         color = LLColor3(swatch->get());
         if (binding.mIntensity)
         {
+            // Remember a hue picked while the intensity is 0, where the stored color stays black.
+            const F32 peak = llmax(color.mV[0], llmax(color.mV[1], color.mV[2]));
+            if (peak > 0.f)
+            {
+                binding.mHue = color * (1.f / peak);
+            }
             color = color * (F32)binding.mIntensity->getValue().asReal();
         }
     }
@@ -936,6 +1037,41 @@ void KSFloaterLightingPane::connectTexturePickers()
         mWaterNormalMap->setBlankImageAssetID(BLANK_OBJECT_NORMAL);
         mWaterNormalMap->setCommitCallback([this](LLUICtrl*, const LLSD&) { onWaterNormalMapCommit(); });
     }
+    // Sun/Moon pane: the sky's sun and moon images (2026-11-06). A sky saved with no sun image draws no
+    // sun disc (LLVOSky::setSunTextures); the picker's default puts back the standard one.
+    mSunMap = findChild<LLTextureCtrl>("ks_sun_map");
+    if (mSunMap)
+    {
+        mSunMap->setDefaultImageAssetID(LLSettingsSky::GetDefaultSunTextureId());
+        mSunMap->setCommitCallback([this](LLUICtrl*, const LLSD&)
+            {
+                onSkyImageCommit(mSunMap, [](LLSettingsSky& sky, const LLUUID& id) { sky.setSunTextureId(id); });
+            });
+    }
+    mMoonMap = findChild<LLTextureCtrl>("ks_moon_map");
+    if (mMoonMap)
+    {
+        mMoonMap->setDefaultImageAssetID(LLSettingsSky::GetDefaultMoonTextureId());
+        mMoonMap->setCommitCallback([this](LLUICtrl*, const LLSD&)
+            {
+                onSkyImageCommit(mMoonMap, [](LLSettingsSky& sky, const LLUUID& id) { sky.setMoonTextureId(id); });
+            });
+    }
+}
+
+void KSFloaterLightingPane::onSkyImageCommit(LLTextureCtrl* picker, void (*set)(LLSettingsSky&, const LLUUID&))
+{
+    // As onCloudMapCommit(): read the control first, then change a copy of the sky, as Personal Lighting does.
+    const LLUUID id = picker->getValue().asUUID();
+    LLSettingsSky::ptr_t sky = KSEnvironment::getEditableSky();
+    LLSettingsSky::ptr_t copy = sky ? sky->buildClone() : LLSettingsSky::ptr_t();
+    if (!copy)
+    {
+        return;
+    }
+    set(*copy, id);
+    KSEnvironment::commitSky(copy);
+    KSEnvironment::notifyEdited();
 }
 
 void KSFloaterLightingPane::onCloudMapCommit()

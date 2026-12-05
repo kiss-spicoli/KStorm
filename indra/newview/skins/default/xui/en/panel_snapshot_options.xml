@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <panel
  follows="all"
- height="240"
+ height="204"
  layout="topleft"
  name="panel_snapshot_options"
  width="208">
+ <!-- <KS:KS> The panel's height was 240 and the stack's 157: the five choices fit in less, and the panel_container is shorter. -->
  <layout_stack
   animate="false"
   name="option_buttons"
   orientation="vertical"
-  height="157"
+  height="130"
   width="208"
   left="0"
   top="9"
@@ -164,6 +165,7 @@
   </layout_panel>
   </layout_stack>
 
+  <!-- <KS:KS> The fee hint is gone.
   <text
    follows="top|left"
    font="SansSerif"
@@ -178,4 +180,5 @@
    word_wrap="true">
     Fee is based on your subscription level. Higher levels are charged lower fees.
   </text>
+  </KS:KS> -->
 </panel>

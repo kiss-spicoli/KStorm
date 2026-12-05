@@ -46,6 +46,10 @@ uniform int cube_snapshot;
 
 uniform float sky_hdr_scale;
 
+// <KS:KS> Distance bands (ksBandsF.glsl).
+vec3 ksBandGain(vec3 pos, float depth);
+// </KS:KS>
+
 void main()
 {
     vec2  tc           = vary_fragcoord.xy;
@@ -89,6 +93,9 @@ void main()
         alpha = atten.r;
         color = srgb_to_linear(additive*2.0);
         color *= sky_hdr_scale;
+        // <KS:KS> The surface was already scaled before local lights; a dimmed hill must not keep its bright haze.
+        color *= ksBandGain(pos.xyz, depth);
+        // </KS:KS>
     }
     else
     {

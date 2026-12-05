@@ -191,6 +191,9 @@ set(viewer_SOURCE_FILES
     # <KS:KS> Dark My Lights spots.
     ksdarklight.cpp
     # </KS:KS>
+    # <KS:KS> Distance bands.
+    ksbands.cpp
+    # </KS:KS>
     # <KS:KS> Body-proxy hair occlusion.
     kshairocclusion.cpp
     # </KS:KS>
@@ -1179,6 +1182,9 @@ set(viewer_HEADER_FILES
     # </KS:KS>
     # <KS:KS> Dark My Lights spots.
     ksdarklight.h
+    # </KS:KS>
+    # <KS:KS> Distance bands.
+    ksbands.h
     # </KS:KS>
     # <KS:KS> Body-proxy hair occlusion.
     kshairocclusion.h

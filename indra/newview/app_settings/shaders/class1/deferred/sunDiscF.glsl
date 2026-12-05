@@ -46,6 +46,9 @@ uniform int procedural_sun_halo_pass;
 uniform float procedural_sun_halo_opacity;
 uniform float procedural_sun_halo_softness;
 // </AS:Chanayane>
+// <KS:KS> KSSunDiscGain: the disc's brightness multiplier (lldrawpoolwlsky.cpp renderHeavenlyBodies)
+uniform float ks_sun_disc_gain;
+// </KS:KS>
 in vec2 vary_texcoord0;
 in float sun_fade;
 
@@ -141,6 +144,11 @@ void main()
 
     // SL-9806 stars poke through
     //c.a *= sun_fade;
+
+    // <KS:KS> The sun image is at most white, dimmer in HDR than the sky the same sun lights: KSSunDiscGain
+    // brightens the disc (texture and procedural sun alike) up to blown out. 1 leaves it as before.
+    c.rgb *= ks_sun_disc_gain;
+    // </KS:KS>
 
     frag_data[0] = vec4(0);
     frag_data[1] = vec4(0.0f);

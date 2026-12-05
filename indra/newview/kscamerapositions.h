@@ -56,6 +56,9 @@ namespace KSCameraPositions
         View mView;
         LLVector3d mOrigin;         // the region's global origin when last connected
         bool mHasOrigin = false;    // false for records saved before origins were kept, until connected
+        // Set only on a record added for a saved snapshot (addShot()).
+        std::string mShotSavedTo;   // where it was saved, as shown to the user
+        std::string mShotLook;      // the Look active at capture; "" for none
     };
 
     // Every record: the agent's region's first (by name), then connected regions', then the
@@ -82,6 +85,12 @@ namespace KSCameraPositions
     // Saves the current view under a name in cameraRegion() (replacing one of the same name
     // there). False if the name is empty or there is no region.
     bool saveCurrent(const std::string& name);
+    // The view right now as a record for addShot(), named for the time and noting the active Look.
+    // A snapshot calls this when it captures, since the camera can move before the shot is saved.
+    // False without a region, and the record is then empty.
+    bool captureShot(Record& record);
+    // Adds a captured view as a new record, numbering the name if it is taken. False if the record is empty.
+    bool addShot(const Record& captured, const std::string& saved_to);
     // Replaces a record's view with the current one; the record moves to cameraRegion().
     // False if the record is gone, not available, or another view there has its name.
     bool update(const Record& record);

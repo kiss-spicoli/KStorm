@@ -50,6 +50,10 @@ namespace
         // Shadow map size relative to the screen (a change resizes the shadow maps). 1.5 gives crisp
         // shadows at 4K (sun maps 5760 x 3240, about 0.56 GB of shadow maps in all).
         { "RenderShadowResolutionScale",   LLSD(1.5) },
+        // Sun shadow depth bias (LL default -0.002). Above 0 surfaces shadow themselves (the near
+        // ground goes dark and casts vanish, depending on the camera and the sun); below 0 shadows
+        // start away from what casts them. 0 keeps both away.
+        { "RenderShadowBias",              LLSD(0.0) },
         // Default 60 s. 0 disables the drop of all textures to low resolution after that long
         // unfocused, which reloads every texture on refocus (blur, FPS dips) (since 2026-10-26).
         { "TextureDiscardBackgroundedTime", LLSD(0.0) },
@@ -91,6 +95,55 @@ namespace
         "RenderDisableVintageMode", "WindLightUseAtmosShaders", "RenderSkySunlightScale",
         "RenderSunDynamicRange", "WaterGLFogDepthScale", "WaterGLFogDepthFloor", "RenderFogRatio",
         "RenderSpecularResX", "RenderSpecularResY", "RenderSpotLightsInNondeferred",
+        // (c) Pane controls with a present or substantial effect, so Reference is the one base
+        // every Look is a delta from. Color Grading and Weather come in by prefix (KS_REFERENCE_PREFIXES). Field of view
+        // and Focus follows pointer are left out.
+        // Sun/Moon, Water, Reflections
+        "RenderSkyAmbientScale", "RenderHDRSkySunlightScale", "ASRenderPartialMoonBelowHorizon",
+        "RenderTransparentWater",
+        "RenderReflectionProbeLevel", "RenderReflectionProbeCount", "RenderReflectionProbeResolution",
+        "RenderReflectionProbeDrawDistance", "RenderReflectionProbeVolumes",
+        // Volumetric lighting
+        "RenderVolumetricLighting", "RenderVolumetricLocalLights", "RenderVolumetricLightingAlbedo",
+        "RenderVolumetricLightingDensity", "RenderVolumetricLightingSunAsymmetry",
+        "RenderVolumetricLightingDebug", "RenderVolumetricLocalLightsIntensity",
+        // Color grading's switch (its other settings by prefix)
+        "ASColorGradingEnabled",
+        // AyaneStorm sun, horizon, moon and aurora
+        "ASProceduralSunEnabled", "ASProceduralSunStartAngle", "ASProceduralSunFinalColor",
+        "ASProceduralSunBrightness", "ASProceduralSunFeather", "ASProceduralSunShimmer",
+        "ASProceduralSunHaloStrength", "ASProceduralSunHaloRadius", "ASProceduralSunHaloSoftness",
+        "ASHorizonScatteringEnabled", "ASHorizonScatteringBlendMode", "ASHorizonScatteringStrength",
+        "ASHorizonScatteringBandHeight", "ASHorizonScatteringBandSoftness",
+        "ASHorizonScatteringRayleighStrength", "ASHorizonScatteringAerosolStrength",
+        "ASHorizonScatteringMieAnisotropy", "ASHorizonScatteringAzimuthSpread", "ASHorizonScatteringTint",
+        "ASHorizonScatteringTintMix", "ASHorizonScatteringStartElevation", "ASHorizonScatteringEndElevation",
+        "ASHorizonScatteringCloudStrength", "ASWaterHorizonFogStrength",
+        "ASHorizonScatteringSkyHazeStrength", "ASHorizonScatteringSkyHazeIntensity",
+        "ASMoonHorizonMinOpacity", "ASMoonBrightnessMultiplier", "ASMoonPhase", "ASMoonPhaseCurvature",
+        "ASMoonPhaseTilt", "ASMoonEarthshineStrength", "ASMoonHorizonTint", "ASMoonHorizonTintStrength",
+        "ASMoonHorizonTintAngle", "ASMoonHaloEnabled", "ASMoonHaloStrength", "ASMoonHaloRadius",
+        "ASMoonHaloSoftness",
+        "ASAuroraEnabled", "ASAuroraQuality", "ASAuroraIntensity", "ASAuroraCoverage", "ASAuroraSpeed",
+        "ASAuroraScale", "ASAuroraHeight", "ASAuroraThickness", "ASAuroraSunFadeAngle", "ASAuroraLowColor",
+        "ASAuroraHighColor", "ASAuroraSeed",
+        // Shadows and ambient occlusion
+        "RenderShadowDetail", "RenderDeferredSSAO", "RenderShadowBlurSize", "RenderShadowBlurDistFactor",
+        "RenderShadowSplitExponent", "RenderShadowGaussian",
+        "RenderAOTechnique", "RenderAODebugWhite", "RenderSSAOIrradianceScale", "RenderSSAOIrradianceMax",
+        "RenderSSAOScale", "RenderSSAOMaxScale", "RenderSSAOFactor", "RenderSSAOEffect",
+        "RenderGTAOQuality", "RenderGTAORadius", "RenderGTAOFinalValuePower", "RenderGTAODenoisePasses",
+        "RenderGTAOBentNormals", "RenderGTAOBentNormalInfluence",
+        // Exposure, glow, depth of field, sharpening
+        "RenderExposure", "RenderTonemapType", "RenderTonemapMix",
+        "RenderGlow", "RenderGlowStrength", "RenderGlowWidth",
+        "RenderDepthOfField", "ASDepthOfFieldMode", "CameraFNumber", "CameraFocalLength", "CameraMaxCoF",
+        "CameraDoFResScale",
+        "RenderCASSharpness",
+        // Camera effects
+        "ASLensFlareEnabled", "ASLensFlareStrength", "ASLensFlareSaturation",
+        "ASChromaticAberrationEnabled", "ASChromaticAberrationStrength", "ASChromaticAberrationFalloff",
+        "ASChromaticAberrationCenterX", "ASChromaticAberrationCenterY", "ASDiffuseGlowEnabled",
     };
     // Policy values (R1, R2): differ from the default, or must stay at it.
     const std::map<std::string, LLSD> KS_REFERENCE_VALUES =
@@ -102,7 +155,19 @@ namespace
         // Default 3. 2 skips the farthest sun cascade: at the 64 m draw distance shadows end
         // about 16-27 m out, and the widest, most costly cascade is not drawn (since 2026-10-26).
         { "RenderShadowSplits",        LLSD(2) },
+        // Where the default would undo the Reference look. Reference's dim sun color relies on this gain (default 1).
+        { "RenderHDRSkySunlightScale", LLSD(8.54) },
+        // GTAO (default 0, legacy SSAO), so the GTAO pins above act.
+        { "RenderAOTechnique",         LLSD(1) },
+        // Both default on, and Reference's 6 degree sun is inside their range: the procedural sun
+        // starts below 10 degrees and horizon scattering is full below 12, which makes a sunset sky.
+        { "ASProceduralSunEnabled",    LLSD(false) },
+        { "ASHorizonScatteringEnabled", LLSD(false) },
     };
+    // Every setting under these prefixes is held at its default as well: the settings AyaneStorm's
+    // Color Grading and Weather panels set in code (per band, per effect), and Distance Bands (off,
+    // so Looks add bands as a delta; Show bands is in EXCLUDED_SETTINGS).
+    const char* const KS_REFERENCE_PREFIXES[] = { "ASColorGrade", "ASWeather", "KSBands" };
 
     // Personal Lighting values. Colors are the RGB equivalents of the color
     // picker HSL values (H/360, S/100, L/100), before Personal Lighting's
@@ -134,7 +199,7 @@ namespace
         { "water", "Water" }, { "reflections", "Reflections" }, { "all_lights", "All lights" },
         { "shadows", "Shadows" }, { "ambient", "Ambient" }, { "exposure", "Exposure" },
         { "glow", "Glow & bloom" }, { "dof", "Depth of field" }, { "vignette", "Vignette" },
-        { "ayanestorm", "AyaneStorm floaters" },
+        { "distance_bands", "Distance Bands" }, { "ayanestorm", "AyaneStorm floaters" },
     };
 
     // Viewer settings of a group come from the controls its pane shows, so the
@@ -153,6 +218,7 @@ namespace
         { "glow",        { "floater_ks_lighting_glow.xml" } },
         { "dof",         { "floater_ks_lighting_dof.xml" } },
         { "vignette",    { "floater_ks_lighting_vignette.xml" } },
+        { "distance_bands", { "floater_ks_lighting_distance_bands.xml" } },
         { "ayanestorm",  { "panel_as_volumetric_lighting.xml", "panel_as_camera_effects.xml",
                            "panel_as_color_grading.xml", "panel_as_sun_settings.xml",
                            "panel_as_horizon_settings.xml", "panel_as_moon_settings.xml",
@@ -161,9 +227,9 @@ namespace
     };
     // Settings AyaneStorm's color grading and weather panels set in code (per band, per effect).
     const char* const AYANESTORM_PREFIXES[] = { "ASColorGrade", "ASWeather" };
-    // Never part of a preset: the switch of KS Reference itself, and Motion mode (a layer that
-    // applying a preset turns off; both are check boxes on the Quick pane).
-    const char* const EXCLUDED_SETTINGS[] = { "KSSetEnvironment", "KSMotionMode" };
+    // Never part of a preset: the switch of KS Reference itself, Motion mode (a layer that
+    // applying a preset turns off; both are check boxes on the Quick pane), and the Show bands view.
+    const char* const EXCLUDED_SETTINGS[] = { "KSSetEnvironment", "KSMotionMode", "KSBandsShow" };
 
     template <typename T>
     struct EnvField
@@ -196,6 +262,12 @@ namespace
                                    [](LLSettingsSky& s, const LLSD& v) { s.setMoonBrightness((F32)v.asReal()); } } },
             { "star_brightness", { "sunmoon", [](LLSettingsSky& s) { return realValue(s.getStarBrightness()); },
                                    [](LLSettingsSky& s, const LLSD& v) { s.setStarBrightness((F32)v.asReal()); } } },
+            // The sun and moon images, as the cloud texture (2026-11-06). Looks saved before hold neither, so
+            // applying one leaves the sky's images as they are.
+            { "sun_texture", { "sunmoon", [](LLSettingsSky& s) { return LLSD(s.getSunTextureId()); },
+                               [](LLSettingsSky& s, const LLSD& v) { s.setSunTextureId(v.asUUID()); } } },
+            { "moon_texture", { "sunmoon", [](LLSettingsSky& s) { return LLSD(s.getMoonTextureId()); },
+                                [](LLSettingsSky& s, const LLSD& v) { s.setMoonTextureId(v.asUUID()); } } },
             // Sky Ambient Gain is on the Sun/Moon pane.
             { "ambient", { "sunmoon", [](LLSettingsSky& s) { return s.getAmbientColor().getValue(); },
                            [](LLSettingsSky& s, const LLSD& v) { s.setAmbientColor(LLColor3(v)); } } },
@@ -304,10 +376,12 @@ namespace
     struct PrefixCollector : public LLControlGroup::ApplyFunctor
     {
         std::set<std::string>& mNames;
-        explicit PrefixCollector(std::set<std::string>& names) : mNames(names) {}
+        std::vector<const char*> mPrefixes;
+        PrefixCollector(std::set<std::string>& names, std::vector<const char*> prefixes)
+            : mNames(names), mPrefixes(std::move(prefixes)) {}
         void apply(const std::string& name, LLControlVariable*) override
         {
-            for (const char* prefix : AYANESTORM_PREFIXES)
+            for (const char* prefix : mPrefixes)
             {
                 if (name.compare(0, strlen(prefix), prefix) == 0)
                 {
@@ -345,7 +419,7 @@ namespace
         }
         if (group_id == "ayanestorm")
         {
-            PrefixCollector collector(names);
+            PrefixCollector collector(names, std::vector<const char*>(std::begin(AYANESTORM_PREFIXES), std::end(AYANESTORM_PREFIXES)));
             gSavedSettings.applyToAll(&collector);
         }
         std::vector<std::string>& result = cache[group_id];
@@ -426,6 +500,20 @@ namespace
                 preset.mSettings[name] = policy->second;
             }
             else if (LLControlVariable* control = gSavedSettings.getControl(name))
+            {
+                preset.mSettings[name] = control->getDefault();
+            }
+        }
+        // Settings under KS_REFERENCE_PREFIXES, at their defaults.
+        std::set<std::string> prefixed;
+        PrefixCollector collector(prefixed, std::vector<const char*>(std::begin(KS_REFERENCE_PREFIXES), std::end(KS_REFERENCE_PREFIXES)));
+        gSavedSettings.applyToAll(&collector);
+        for (const std::string& name : prefixed)
+        {
+            const bool excluded = std::find(std::begin(EXCLUDED_SETTINGS), std::end(EXCLUDED_SETTINGS), name)
+                                  != std::end(EXCLUDED_SETTINGS);
+            LLControlVariable* control = gSavedSettings.getControl(name);
+            if (!excluded && control && !preset.mSettings.has(name))
             {
                 preset.mSettings[name] = control->getDefault();
             }
@@ -715,7 +803,16 @@ namespace
                 return;
             }
             turnOffInternal(true);
-            applyInternal(ksReference());
+            Preset reference = ksReference();
+            // A sky saved with no sun image draws no sun disc (LLVOSky::setSunTextures). KS Reference puts in
+            // the default sun then, and keeps a sky's own image. Turning it off puts the
+            // sky's image back, as its other values.
+            LLSettingsSky::ptr_t sky = KSEnvironment::getDisplaySky();
+            if (sky && sky->getSunTextureId().isNull())
+            {
+                reference.mSky["sun_texture"] = LLSD(LLSettingsSky::GetDefaultSunTextureId());
+            }
+            applyInternal(reference);
         }
         else if (sActive == KSLightingPresets::KS_REFERENCE)
         {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- KStorm Viewer; author: Kissmy Spicoli -->
+<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="18" height="18" viewBox="0 0 18 18">
+  <!-- Camera Positioning: a circle with a four-armed compass point in its center. Each arm is
+       split along its length, the clockwise half lit and the other shaded, as on a compass rose. -->
+  <circle cx="9" cy="9" r="7.4" fill="none" stroke="#e8e8e8" stroke-width="1.6"/>
+  <g fill="#e8e8e8">
+    <path d="M9 9 L9 3.4 L10.9 7.1 Z"/>
+    <path d="M9 9 L14.6 9 L10.9 10.9 Z"/>
+    <path d="M9 9 L9 14.6 L7.1 10.9 Z"/>
+    <path d="M9 9 L3.4 9 L7.1 7.1 Z"/>
+  </g>
+  <g fill="#888888">
+    <path d="M9 9 L9 3.4 L7.1 7.1 Z"/>
+    <path d="M9 9 L14.6 9 L10.9 7.1 Z"/>
+    <path d="M9 9 L9 14.6 L10.9 10.9 Z"/>
+    <path d="M9 9 L3.4 9 L7.1 10.9 Z"/>
+  </g>
+</svg>

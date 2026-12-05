@@ -11,6 +11,14 @@ their sim; they can still be deleted. Double-click (or select + **Apply**) moves
 usual camera and avatar motion do nothing; Esc pressed three times always unlocks and returns
 the camera to the avatar.
 
+**Launcher.** The first button of the KStorm Lighting launcher, above Quick
+(compass icon, `ks_camera_positions.png`), toggles the floater. It is a KStorm Lighting pane
+(`KSFloaterCameraPositions` derives from `KSFloaterLightingPaneBase`): it docks beside the
+launcher, tears off and docks again, collapses to its header bar while docked, and closes with
+the launcher when docked. Closing it still unlocks the camera and resets the view. It keeps
+its height-only resize: `applyPaneSize()` takes a resizable pane's expanded height as its full
+height.
+
 ## Decisions (user, 2026-10-27)
 
 - **Roll**: feasible without new camera code. AyaneStorm carries Alchemy's camera roll
@@ -158,14 +166,34 @@ the camera to the avatar.
   2026-10-27: deleting must not need a visit to the sim), and **Teleport** (the Apply button,
   relabeled) on any record of this grid;
   `KSCameraPositions::remove(record)` matches name, region and grid. With **Show disconnected**
-  off, these rows are left out. The details line shows the selected view's values; rows have no
-  tooltip.
+  off, these rows are left out. The details line shows the selected view's sim, its position in whole
+  meters (the record keeps full precision) and its angles and zoom; rows have no tooltip.
 - Angles are in degrees:
   - yaw = atan2(at.y, at.x), where 0 is east and 90 is north;
   - pitch = asin(at.z), positive looks up;
   - roll is measured from the unrolled frame (`frameAngles()`).
 - Saving reads the rendered camera (`LLViewerCamera`: origin, at/left axes, `getView()`), so it
   also captures a locked or flycam view.
+
+### Records of saved shots
+
+**Add to Camera Positioning** on the Snapshot floater (`KSSnapshotAddToCameraPositions`, off by
+default; the **Log every shot** check box above the preview) adds a record
+each time a shot saves successfully to Disk, Inventory, Profile Feed or E-mail.
+
+- The view comes from when the image was captured, not when it was saved, since the camera can
+  move in between (`KSCameraPositions::captureShot()`, called from `LLSnapshotLivePreview::onIdle`;
+  a time-sliced aperture DoF capture uses its first slice). `addShot()` adds it when the save succeeds.
+- Other uploads report success through the same message as an Inventory save, so a record is added
+  only while the floater's status is Working.
+- The name is `Shot <date> <time>` from the capture, numbered if taken. Saving one image twice adds
+  two records.
+- A record also holds `shot_saved_to` and `shot_look`, the Look active at capture. Older builds
+  ignore these fields and drop them if they save the file. The details line's tooltip shows them.
+- **Apply** moves only the camera, as for any record: it does not change the Look. **Update** is off
+  on these records, so the view stays that of the photo; Rename and Delete work as usual.
+- Not covered: Snapshot to Disk (Ctrl+\`) and sharing to Flickr or Primfeed do not save through this
+  path. Records do not hold the image's file name.
 
 ## Roll math
 

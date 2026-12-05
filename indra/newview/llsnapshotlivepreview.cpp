@@ -51,8 +51,10 @@
 #include "llslurl.h"
 #include "llsnapshotlivepreview.h"
 #include "lltoolfocus.h"
+#include "llviewercamera.h" // <KS:KS>
 #include "llviewercontrol.h"
 #include "llviewermenufile.h"   // upload_new_resource()
+#include "pipeline.h" // <KS:KS>
 #include "llviewerstats.h"
 #include "llviewertexturelist.h"
 #include "llwindow.h"
@@ -60,6 +62,16 @@
 // <AS:Chanayane> Time-sliced aperture DoF captures
 #include "asdofrenderer.h"
 // </AS:Chanayane>
+
+// <KS:KS> The lens as the depth of field pass works it out (LLPipeline::renderDoF): the focal length follows the zoom.
+static std::string ks_lens_label()
+{
+    const F32 fov = LLViewerCamera::getInstance()->getView();
+    const F32 default_fov = LLPipeline::CameraFieldOfView * F_PI / 180.f;
+    const F32 focal_length = LLPipeline::CameraFocalLength * tanf(default_fov / 2.f) / tanf(fov / 2.f);
+    return llformat("%.0f mm f/%.1f \xC2\xB7 FOV %.0f\xC2\xB0", focal_length, LLPipeline::CameraFNumber, fov * RAD_TO_DEG);
+}
+// </KS:KS>
 
 constexpr F32 AUTO_SNAPSHOT_TIME_DELAY = 1.f;
 
@@ -783,6 +795,14 @@ bool LLSnapshotLivePreview::onIdle( void* snapshot_preview )
 
         previewp->getWindow()->incBusyCount();
         previewp->setImageScaled(false);
+
+        // <KS:KS> The view this image shows, for its Camera Positioning record. A time-sliced capture's first slice sets it.
+        if (!ASDoFRenderer::isCapturePending())
+        {
+            KSCameraPositions::captureShot(previewp->mKSShot);
+            previewp->mKSLens = ks_lens_label(); // <KS:KS> changing the lens does not retake the image, so read it here
+        }
+        // </KS:KS>
 
         // <AS:Chanayane> Aperture DoF converges over several idle calls,
         // returning to the main loop (networking, UI) between time slices.

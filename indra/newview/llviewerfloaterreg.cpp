@@ -713,6 +713,7 @@ void LLViewerFloaterReg::registerFloaters()
     LLFloaterReg::add("ks_lighting_glow", "floater_ks_lighting_glow.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);
     LLFloaterReg::add("ks_lighting_dof", "floater_ks_lighting_dof.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);
     LLFloaterReg::add("ks_lighting_vignette", "floater_ks_lighting_vignette.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);
+    LLFloaterReg::add("ks_lighting_distance_bands", "floater_ks_lighting_distance_bands.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);
     LLFloaterReg::add("ks_lighting_reflections", "floater_ks_lighting_reflections.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);
     LLFloaterReg::add("ks_lighting_ambient", "floater_ks_lighting_ambient.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);
     LLFloaterReg::add("ks_lighting_quick", "floater_ks_lighting_quick.xml", (LLFloaterBuildFunc)&LLFloaterReg::build<KSFloaterLightingPane>);

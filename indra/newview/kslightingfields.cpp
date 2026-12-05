@@ -127,16 +127,23 @@ namespace
             { "moon_scale", { [](LLSettingsSky& s) { return s.getMoonScale(); }, [](LLSettingsSky& s, F32 v) { s.setMoonScale(v); } } },
             { "moon_brightness", { [](LLSettingsSky& s) { return s.getMoonBrightness(); }, [](LLSettingsSky& s, F32 v) { s.setMoonBrightness(v); } } },
             { "star_brightness", { [](LLSettingsSky& s) { return s.getStarBrightness(); }, [](LLSettingsSky& s, F32 v) { s.setStarBrightness(v); } } },
-            // Sky Ambient Gain: luminance of the stored ambient color, hue kept (gray when black).
+            // Sky Ambient Gain: luminance of the stored ambient color, hue kept. A gain of 0 stores
+            // black, which has no hue: the last hue seen here is used to bring the color back
+            // (gray only if no other was ever seen).
             { "ambient_brightness", { [](LLSettingsSky& s) { return luminance(s.getAmbientColor()); },
                                       [](LLSettingsSky& s, F32 v)
                                       {
+                                          static LLColor3 last_hue(1.f, 1.f, 1.f);  // luminance 1
                                           LLColor3 c = s.getAmbientColor();
                                           F32 lum = luminance(c);
                                           if (lum < 1e-6f)
                                           {
-                                              c = LLColor3(1.f, 1.f, 1.f);
-                                              lum = 1.f;
+                                              c = last_hue;
+                                              lum = luminance(c);
+                                          }
+                                          else
+                                          {
+                                              last_hue = c * (1.f / lum);
                                           }
                                           s.setAmbientColor(c * (llmax(0.f, v) / lum));
                                       } } },

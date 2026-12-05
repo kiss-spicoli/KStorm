@@ -22,7 +22,7 @@
      left_pad="12"
      length="1"
      name="title"
-     right="-10"
+     right="-70"
      text_color="white"
      type="string"
      top_delta="4">
@@ -142,15 +142,17 @@
      height="18"
      name="add_location_cb"
      top_pad="3" />
+    <!-- <KS:KS> Select, was Selection, moved to the title row. Was follows="right|bottom", top="337", width="97",
+         left="10". The title's right was -10. Post is hidden: the floater's Save under Refresh takes its label and triggers it. -->
     <button
-     follows="right|bottom"
+     follows="top|right"
      height="23"
-     label="&#x25B6; Selection"
+     label="Select"
      layout="topleft"
+     left="-65"
      name="cancel_btn"
-     right="-5"
-     top="337"
-     width="97">
+     top="3"
+     width="60">
       <button.commit_callback
        function="PostToProfile.Cancel" />
     </button>
@@ -162,6 +164,7 @@
      left="10"
      name="post_btn"
      top_delta="0"
+     visible="false"
      width="97">
       <button.commit_callback
        function="PostToProfile.Send" />

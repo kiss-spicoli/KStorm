@@ -30,6 +30,9 @@ out vec4 frag_data[4];
 uniform vec4 color;
 uniform vec3 moon_dir;
 uniform float moon_brightness;
+// <KS:KS> KSMoonDiscGain: the disc's brightness multiplier (lldrawpoolwlsky.cpp renderHeavenlyBodies)
+uniform float ks_moon_disc_gain;
+// </KS:KS>
 // <AS:Chanayane> User-controlled lower bound for the legacy horizon fade.
 uniform float moon_horizon_min_opacity;
 uniform vec3 moon_horizon_tint;
@@ -268,6 +271,9 @@ void main()
     // </AS:Chanayane>
 
     c.rgb *= moon_brightness;
+    // <KS:KS> Moon Disk Brightness stops at 1: KSMoonDiscGain lets HDR push the disc brighter, up to blown out.
+    c.rgb *= ks_moon_disc_gain;
+    // </KS:KS>
     // <AS:Chanayane> Warm only the visible moon disc near the horizon. The
     // user-selected elevation controls where the effect smoothly ends.
     float horizon_tint_amount = (1.0 - smoothstep(0.0, moon_horizon_tint_height, max(moon_dir.z, 0.0)))

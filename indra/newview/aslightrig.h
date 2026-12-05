@@ -78,8 +78,14 @@ public:
     // Per-light on/off, saved with the light. Independent of the master.
     void setLightOn(bool on);
     bool isLightOn() const { return mLightOn; }
-    // True when the light should emit: master on and this light on.
-    bool isEnabled() const { return mEnabled && mLightOn; }
+    // <KS:KS> Rig switch: every light of a rig (mRig) on or off together, saved with the light. Independent of
+    // the light's own switch, so a light switched off stays off when its rig comes back on.
+    void setRigOn(bool on);
+    bool isRigOn() const { return mRigOn; }
+    // True when the light should emit: master on, this light on and its rig on.
+    // bool isEnabled() const { return mEnabled && mLightOn; }
+    bool isEnabled() const { return mEnabled && mLightOn && mRigOn; }
+    // </KS:KS>
 
     // Placement
     bool isFixed() const { return mPlacement == PLACEMENT_FIXED; }
@@ -118,6 +124,10 @@ public:
 
     LLUUID mId;
     std::string mName;
+    // <KS:KS> The rig this light belongs to (empty: none): given by Load or Add rig, or typed in the Rig box.
+    // Lights sharing it are switched together by Rig on, and Add rig replaces them.
+    std::string mRig;
+    // </KS:KS>
     std::string mAnchorJoint;   // e.g. "mChest", "mHead", "mPelvis"
     F32 mDistance;              // meters, along the joint's forward axis
     F32 mHeight;                // meters, along the joint's up axis
@@ -177,6 +187,9 @@ private:
 
     bool mEnabled;              // master switch
     bool mLightOn;              // per-light switch
+    // <KS:KS> Rig switch
+    bool mRigOn = true;
+    // </KS:KS>
     bool mDormant;
     bool mPositioned;           // mPositionAgent has been computed at least once
     // Cached independently of mObject so shader-only lights and beacons use

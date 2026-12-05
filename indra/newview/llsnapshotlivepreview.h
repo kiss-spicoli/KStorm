@@ -27,6 +27,7 @@
 #ifndef LL_LLSNAPSHOTLIVEPREVIEW_H
 #define LL_LLSNAPSHOTLIVEPREVIEW_H
 
+#include "kscamerapositions.h" // <KS:KS>
 #include "llsnapshotmodel.h"
 #include "llviewertexture.h"
 #include "llviewerwindow.h"
@@ -94,6 +95,11 @@ public:
     bool isImageScaled() const { return mImageScaled[mCurImageIndex]; }
     void setImageScaled(bool scaled) { mImageScaled[mCurImageIndex] = scaled; }
     const LLVector3d& getPosTakenGlobal() const { return mPosTakenGlobal; }
+    const KSCameraPositions::Record& getKSShot() const { return mKSShot; } // <KS:KS> the view this image shows
+    // <KS:KS> For the Snapshot floater's lower bar
+    const std::string& getKSLens() const { return mKSLens; }
+    S32 getKSQuality() const { return mSnapshotQuality; }
+    // </KS:KS>
 
     void setSnapshotType(LLSnapshotModel::ESnapshotType type) { mSnapshotType = type; }
     void setSnapshotFormat(LLSnapshotModel::ESnapshotFormat format);
@@ -172,6 +178,8 @@ private:
     F32                         mFlashAlpha;
     bool                        mNeedsFlash;
     LLVector3d                  mPosTakenGlobal;
+    KSCameraPositions::Record   mKSShot; // <KS:KS>
+    std::string                 mKSLens; // <KS:KS>
     S32                         mSnapshotQuality;
     S32                         mDataSize;
     LLSnapshotModel::ESnapshotType              mSnapshotType;

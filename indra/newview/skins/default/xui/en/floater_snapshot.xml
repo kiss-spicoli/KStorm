@@ -5,7 +5,7 @@
  can_minimize="true"
  can_resize="false"
  can_close="true"
- height="510"
+ height="473"
  layout="topleft"
  name="Snapshot"
  single_instance="true"
@@ -14,7 +14,7 @@
  save_visibility="false"
  title="Snapshot"
  width="624"
- min_height="475">
+ min_height="473">
     <floater.string
      name="unknown">
         unknown
@@ -123,229 +123,42 @@
        left_delta="0"
 	   top_delta="0"
        width="31" />
-	<panel
-     height="200"
-     layout="topleft"
-	 follows="top|left"
-     left="0"
-     name="advanced_options_panel"
-     top_pad="0"
-     width="210">
-        <view_border 
-         bevel_style="in"
-         follows="left|top|right" 
-         height="1"
-         left="10"
-         layout="topleft"
-         name="advanced_options_hr"
-         right="-1"
-         top_pad="-1"
-         />
-        <text
-         type="string"
-         length="1"
-         follows="left|top"
-         height="13"
-         layout="topleft"
-         left="10"
-         name="layer_type_label"
-         top_pad="5"
-         width="100">
-            Capture:
-        </text>
-        <combo_box
-         follows="left|top|right"
-         height="23"
-         label="Image Layers"
-         layout="topleft"
-         left="30"
-         name="layer_types"
-         top_pad="1"
-         right="-2">
-            <combo_box.item
-             label="Colors"
-             name="Colors"
-             value="colors" />
-            <combo_box.item
-             label="Depth"
-             name="Depth"
-             value="depth" />
-            <combo_box.item
-             label="Depth (24 bit)"
-             name="Depth24"
-             value="depth24" />
-        </combo_box>
-        <check_box
-         label="Interface"
-         layout="topleft"
-         left="30"
-		 height="16"
-         top_pad="3"
-         width="180"
-         control_name="RenderUIInSnapshot"
-         name="ui_check" />
-        <check_box
-         enabled_control="RenderUIInSnapshot"
-         control_name="RenderBalanceInSnapshot"
-         label="L$ Balance"
-         layout="topleft"
-         left="30"
-         top_pad="7"
-         width="180"
-         name="currency_check" />
-        <check_box
-         label="HUDs"
-         layout="topleft"
-		 height="16"
-         left="30"
-         top_pad="0"
-         width="180"
-         control_name="RenderHUDInSnapshot"
-         name="hud_check" />
-        <check_box
-         control_name="FSSnapshotShowCaptureFrame"
-         label="Show capture frame"
-         tool_tip="Show a frame on-screen that surrounds the areas of the snapshot. Parts of the scene that are outside of the snapshot will be de-saturated and slightly blurred."
-         layout="topleft"
-         left="10"
-         top_pad="7"
-         width="180"
-         name="show_frame" />
-        <check_box
-         enabled_control="FSSnapshotShowCaptureFrame"
-         control_name="FSSnapshotShowGuides"
-         label="Show framing guide"
-         tool_tip="Show framing guide (rule of thirds) inside the snapshot frame"
-         layout="topleft"
-         left="30"
-         top_pad="7"
-         width="150"
-         name="show_guides" />
-        <button
-         enabled_control="FSSnapshotShowCaptureFrame"
-         layout="topleft"
-         left_pad="5"
-         top_delta="-20"
-         width="24"
-         height="24"
-         label="#"
-         font="SansSerifLarge"
-         tool_tip="Open frame guide settings"
-         name="guide_settings_btn">
-            <button.commit_callback function="Floater.Show" parameter="snapshot_guide_settings" />
-        </button>
-        <check_box
-         label="Freeze frame (fullscreen)"
-         layout="topleft"
-		 height="16"
-         left="10"
-         top_pad="9"
-         width="180"
-         name="freeze_frame_check" />
-        <check_box
-         label="Auto-refresh"
-         layout="topleft"
-		 height="16"
-         left="10"
-         top_pad="1"
-         width="180"
-         name="auto_snapshot_check" />
-        <check_box
-         label="No post-processing"
-         layout="topleft"
-         height="16"
-         left="10"
-         top_pad="1"
-         width="180"
-         name="no_post_check" />
-        <text
-         type="string"
-         length="1"
-         follows="left|top"
-         height="13"
-         layout="topleft"
-         left="10"
-         name="filter_list_label"
-         top_pad="7"
-         width="50">
-            Filter:
-        </text>
-        <combo_box
-            follows="left|right|top"
-            name="filters_combobox"
-            tool_tip="Image filters"
-            top_delta="-3"
-            left="50"
-			right="-1"
-            height="21"
-            width="135">
-            <combo_box.item
-            label="No Filter"
-            name="NoFilter"
-            value="NoFilter" />
-        </combo_box>
-		 <view_border 
-         bevel_style="in"
-         follows="left|top|right" 
-         height="1"
-         left="10"
-         layout="topleft"
-         name="advanced_options_hr"
-         right="-1"
-         top_pad="5"
-         />
-    </panel>
-	<panel_container
+    <!-- <KS:KS> Save moved up from the bottom of the destination panels. Disk uses the flyout, the
+         others the button. LLFloaterSnapshot::ksOnSave() passes a click to the active panel's own
+         button, which stays there hidden. -->
+    <flyout_button
      follows="left|top"
-     height="230"
+     height="23"
+     label="Save"
      layout="topleft"
-     left="0"
-     name="panel_container"
-     default_panel_name="panel_snapshot_options"
-     top_pad="10"
-     width="215">
-      <panel
-       class="llpanelsnapshotoptions"
-       filename="panel_snapshot_options.xml"
-       follows="all"
-       layout="topleft"
-       left="0"
-       name="panel_snapshot_options"
-       top="0" />
-      <panel
-       class="llpanelsnapshotprofile"
-       follows="all"
-       layout="topleft"
-       name="panel_snapshot_profile"
-       filename="panel_snapshot_profile.xml" />
-      <panel
-       class="llpanelsnapshotpostcard"
-       follows="all"
-       layout="topleft"
-       name="panel_snapshot_postcard"
-       filename="panel_snapshot_postcard.xml" />
-      <panel
-       class="llpanelsnapshotinventory"
-       follows="all"
-       layout="topleft"
-       name="panel_snapshot_inventory"
-       filename="panel_snapshot_inventory.xml" />
-      <panel
-       class="llpanelsnapshotlocal"
-       follows="all"
-       layout="topleft"
-       name="panel_snapshot_local"
-       filename="panel_snapshot_local.xml" />
-    </panel_container>
-	<view_border 
-         bevel_style="in"
-         follows="left|top" 
-         height="1"
-         left="10"
-         layout="topleft"
-         name="status_hr"
-         width="199"
-         top_pad="-16"/>
+     left="10"
+     name="ks_save_flyout"
+     tool_tip="Save image to a file"
+     top_pad="2"
+     visible="false"
+     width="199">
+        <flyout_button.item
+         label="Save"
+         name="save_item"
+         value="save" />
+        <flyout_button.item
+         label="Save As..."
+         name="saveas_item"
+         value="save as" />
+    </flyout_button>
+    <button
+     enabled="false"
+     follows="left|top"
+     height="23"
+     label="Save"
+     layout="topleft"
+     left_delta="0"
+     name="ks_action_btn"
+     top_delta="0"
+     width="199" />
+    <!-- <KS:KS> Save status moved here from below the destination panels, without its status_hr border
+         (top_pad="-16" under panel_container). Unsaved is new: LLFloaterSnapshot::draw() shows it when
+         nothing else is showing here. -->
 	<panel
        background_visible="false"
        follows="left|top"
@@ -357,7 +170,7 @@
        length="1"
        name="succeeded_panel"
 	   width="198"
-       top_pad="1"
+       top_pad="2"
        type="string"
        visible="false">
           <text
@@ -446,17 +259,281 @@
        width="130">
           Refresh to save.
       </text>
+      <text
+       follows="left|top"
+       font="SansSerif"
+       halign="center"
+       height="18"
+       layout="topleft"
+       left="10"
+       length="1"
+       name="ks_unsaved_lbl"
+       text_color="0.95 0.75 0.3 1"
+       top_delta="-1"
+       type="string"
+       visible="false"
+       width="198">
+          Unsaved
+      </text>
+	<!-- <KS:KS> Was height="200", and the floater's height="510": the Add to Camera Positioning row.
+	     <KS:KS> Was height="217": the Add to Camera Positioning, Filter, Freeze, No post and Show framing guide rows left. -->
+	<panel
+     height="142"
+     layout="topleft"
+	 follows="top|left"
+     left="0"
+     name="advanced_options_panel"
+     top_pad="0"
+     width="210">
+        <view_border 
+         bevel_style="in"
+         follows="left|top|right" 
+         height="1"
+         left="10"
+         layout="topleft"
+         name="advanced_options_hr"
+         right="-1"
+         top_pad="-1"
+         />
+        <text
+         type="string"
+         length="1"
+         follows="left|top"
+         height="13"
+         layout="topleft"
+         left="10"
+         name="layer_type_label"
+         top_pad="5"
+         width="100">
+            Capture:
+        </text>
+        <combo_box
+         follows="left|top|right"
+         height="23"
+         label="Image Layers"
+         layout="topleft"
+         left="30"
+         name="layer_types"
+         top_pad="1"
+         right="-2">
+            <combo_box.item
+             label="Colors"
+             name="Colors"
+             value="colors" />
+            <combo_box.item
+             label="Depth"
+             name="Depth"
+             value="depth" />
+            <combo_box.item
+             label="Depth (24 bit)"
+             name="Depth24"
+             value="depth24" />
+        </combo_box>
+        <check_box
+         label="Interface"
+         layout="topleft"
+         left="30"
+		 height="16"
+         top_pad="3"
+         width="180"
+         control_name="RenderUIInSnapshot"
+         name="ui_check" />
+        <check_box
+         enabled_control="RenderUIInSnapshot"
+         control_name="RenderBalanceInSnapshot"
+         label="L$ Balance"
+         layout="topleft"
+         left="30"
+         top_pad="7"
+         width="180"
+         name="currency_check" />
+        <check_box
+         label="HUDs"
+         layout="topleft"
+		 height="16"
+         left="30"
+         top_pad="0"
+         width="180"
+         control_name="RenderHUDInSnapshot"
+         name="hud_check" />
+        <check_box
+         control_name="FSSnapshotShowCaptureFrame"
+         label="Show capture frame"
+         tool_tip="Show a frame on-screen that surrounds the areas of the snapshot. Parts of the scene that are outside of the snapshot will be de-saturated and slightly blurred."
+         layout="topleft"
+         height="16"
+         left="10"
+         top_pad="7"
+         width="170"
+         name="show_frame" />
+        <!-- <KS:KS> Show framing guide moved to Frame Guide Settings. Show capture frame gained height="16", and its width was 180.
+             The # button now centers on it and was top_delta="-20", from the row below. -->
+        <button
+         enabled_control="FSSnapshotShowCaptureFrame"
+         layout="topleft"
+         left_pad="5"
+         top_delta="-4"
+         width="24"
+         height="24"
+         label="#"
+         font="SansSerifLarge"
+         tool_tip="Open or close frame guide settings"
+         name="guide_settings_btn">
+            <!-- <KS:KS> Toggles the floater. Was function="Floater.Show". -->
+            <button.commit_callback function="Floater.Toggle" parameter="snapshot_guide_settings" />
+        </button>
+        <!-- <KS:KS> Freeze, was Freeze frame (fullscreen), moved above the preview. Auto-refresh's top_pad is back to its original 1. -->
+        <check_box
+         label="Auto-refresh"
+         layout="topleft"
+		 height="16"
+         left="10"
+         top_pad="1"
+         width="180"
+         name="auto_snapshot_check" />
+        <!-- <KS:KS> The Log every shot check box, was Add to Camera Positioning, the Filter selector, without its label, and No post,
+             was No post-processing, moved above the preview. -->
+		 <view_border
+         bevel_style="in"
+         follows="left|top|right" 
+         height="1"
+         left="10"
+         layout="topleft"
+         name="advanced_options_hr"
+         right="-1"
+         top_pad="5"
+         />
+    </panel>
+	<!-- <KS:KS> Was height="230". Now the height of the tallest destination, Disk. Select sits in each one's title row. -->
+	<panel_container
+     follows="left|top"
+     height="206"
+     layout="topleft"
+     left="0"
+     name="panel_container"
+     default_panel_name="panel_snapshot_options"
+     top_pad="10"
+     width="215">
+      <panel
+       class="llpanelsnapshotoptions"
+       filename="panel_snapshot_options.xml"
+       follows="all"
+       layout="topleft"
+       left="0"
+       name="panel_snapshot_options"
+       top="0" />
+      <panel
+       class="llpanelsnapshotprofile"
+       follows="all"
+       layout="topleft"
+       name="panel_snapshot_profile"
+       filename="panel_snapshot_profile.xml" />
+      <panel
+       class="llpanelsnapshotpostcard"
+       follows="all"
+       layout="topleft"
+       name="panel_snapshot_postcard"
+       filename="panel_snapshot_postcard.xml" />
+      <panel
+       class="llpanelsnapshotinventory"
+       follows="all"
+       layout="topleft"
+       name="panel_snapshot_inventory"
+       filename="panel_snapshot_inventory.xml" />
+      <panel
+       class="llpanelsnapshotlocal"
+       follows="all"
+       layout="topleft"
+       name="panel_snapshot_local"
+       filename="panel_snapshot_local.xml" />
+    </panel_container>
 	</view>
-  <ui_ctrl 
+  <!-- <KS:KS> Above the preview: the Camera Positioning toggle, its Log every shot check box and Freeze, then Camera Effects, the
+       Filter selector and No post. ks_place_controls_above_preview() places them, and updateLayout() the preview. The preview's top was 23
+       and its height 420. -->
+  <button
+    follows="top|left"
+    height="23"
+    is_toggle="true"
+    label="Camera Positioning"
+    layout="topleft"
+    left="215"
+    name="ks_camera_positions_btn"
+    top="23"
+    width="130">
+      <button.commit_callback
+       function="Floater.Toggle"
+       parameter="ks_camera_positions" />
+  </button>
+  <check_box
+    control_name="KSSnapshotAddToCameraPositions"
+    follows="top|left"
+    height="16"
+    label="Log every shot"
+    layout="topleft"
+    left="349"
+    name="ks_add_to_camera_positions"
+    tool_tip="Each shot you save also adds a view to Camera Positioning, with the camera position at capture, where it was saved and the active Look. Apply it there to return to the shot."
+    top="26"
+    width="100" />
+  <button
+    follows="top|left"
+    height="23"
+    is_toggle="true"
+    label="Camera Effects"
+    layout="topleft"
+    left="215"
+    name="ks_camera_effects_btn"
+    top="48"
+    width="130">
+      <button.commit_callback
+       function="Floater.Toggle"
+       parameter="as_camera_effects" />
+  </button>
+  <check_box
+    follows="top|left"
+    height="16"
+    label="Freeze"
+    layout="topleft"
+    left="461"
+    name="freeze_frame_check"
+    tool_tip="Freeze frame (fullscreen)"
+    top="26"
+    width="55" />
+  <combo_box
+    follows="top|left"
+    height="21"
+    layout="topleft"
+    left="347"
+    name="filters_combobox"
+    tool_tip="Image filters"
+    top="49"
+    width="100">
+      <combo_box.item
+       label="No Filter"
+       name="NoFilter"
+       value="NoFilter" />
+  </combo_box>
+  <check_box
+    follows="top|left"
+    height="16"
+    label="No post"
+    layout="topleft"
+    left="449"
+    name="no_post_check"
+    tool_tip="No post-processing, for this snapshot and its preview.&#10;&#10;Skips: tone mapping, exposure (including auto exposure) and all Color Grading, including LUT and white balance. Bright areas clip instead of rolling off.&#10;&#10;Still applied: glow, bloom, depth of field, anti-aliasing, sharpening, lens flare, vignette and the Filter.&#10;&#10;The live view does not change."
+    top="51"
+    width="60" />
+  <ui_ctrl
     layout="topleft"
     name="thumbnail_placeholder"
-    top="23"
+    top="77"
 	left="215"
 	width="420"
-	height="420"
+	height="315"
     follows="top|left"/>
-  <view_border 
-   bevel_style="in" 
+  <view_border
+   bevel_style="in"
    height="21"
    layout="topleft"
    name="img_info_border"
@@ -464,19 +541,20 @@
    right="-150"
    follows="left|top|right"
    left_delta="0"/>
+   <!-- <KS:KS> Was follows="left|top|right", width="230", [WIDTH]px (width) x [HEIGHT]px (height): the stats follow it in this bar. -->
    <text
     type="string"
     font="SansSerifSmall"
     length="1"
-    follows="left|top|right"
+    follows="left|top"
     height="14"
     layout="topleft"
     left="220"
     halign="left"
     name="image_res_text"
     top_delta="5"
-    width="230">
-       [WIDTH]px (width) x [HEIGHT]px (height)
+    width="65">
+       [WIDTH]x[HEIGHT]
    </text>
    <text
     follows="right|top"
@@ -492,6 +570,21 @@
     width="50">
        [SIZE] KB
    </text>
+   <!-- <KS:KS> Aspect and megapixels, format and quality, lens, filter and post-processing. LLFloaterSnapshot::draw() fills it in. -->
+   <text
+    follows="left|top|right"
+    font="SansSerifSmall"
+    height="14"
+    layout="topleft"
+    left="287"
+    length="1"
+    halign="left"
+    name="ks_shot_stats_lbl"
+    parse_urls="false"
+    right="-210"
+    top_delta="0"
+    type="string"
+    use_ellipses="true" />
     <button
      follows="right|top"
      height="23"

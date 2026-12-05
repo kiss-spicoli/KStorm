@@ -31,6 +31,7 @@ namespace
     const LLStaticHashedString sAxisB("ks_hocc_b");
     const LLStaticHashedString sParams("ks_hocc_params");
     const LLStaticHashedString sParams2("ks_hocc_params2");
+    const LLStaticHashedString sParams3("ks_hocc_params3"); // <KS:KS> shape blend
 
     const S32 MAX_SHAPES = 4;
 
@@ -180,6 +181,10 @@ void KSHairOcclusion::applyShader(LLGLSLShader& shader)
     static LLCachedControl<S32> debug_view(gSavedSettings, "KSHairOcclusionDebug", 0);
     shader.uniform4f(sParams, light_strength, llmax((F32)softness, 0.001f), ao_strength, open_angle);
     shader.uniform4f(sParams2, llmax((F32)ao_fade, 0.001f), ao_inside, ao_normal, (F32)debug_view);
+// <KS:KS> Shape blend: rounds the darkening where shapes meet (0 = hard joins).
+    static LLCachedControl<F32> blend(gSavedSettings, "KSHairOcclusionBlend", 0.03f);
+    shader.uniform4f(sParams3, llmax((F32)blend, 0.f), 0.f, 0.f, 0.f);
+// </KS:KS>
 }
 
 void KSHairOcclusion::applyDraw(LLGLSLShader* shader, const LLDrawInfo& params, LLSpatialGroup* group)

@@ -53,6 +53,9 @@
 #include "asproceduralsun.h"
 #include "asvolumetriclighting.h"
 #include "aswaterhorizonfog.h"
+// <KS:KS> Distance bands.
+#include "ksbands.h"
+// </KS:KS>
 // </AS:Chanayane>
 
 bool LLDrawPoolWater::sSkipScreenCopy = false;
@@ -202,7 +205,12 @@ void LLDrawPoolWater::renderPostDeferred(S32 pass)
     LLTexUnit::eTextureFilterOptions filter_mode = has_normal_mips ? LLTexUnit::TFO_ANISOTROPIC : LLTexUnit::TFO_POINT;
 
     LLColor4      specular(sun_up ? psky->getSunlightColor() : psky->getMoonlightColor());
-    F32           phase_time = (F32) LLFrameTimer::getElapsedSeconds() * 0.5f;
+    // <KS:KS> KSFreezeWater holds the waves still at one fixed phase, the same in every session
+    // (repeatable frames for visual tests and photos). The shader moves waves only by this time.
+    // F32           phase_time = (F32) LLFrameTimer::getElapsedSeconds() * 0.5f;
+    static LLCachedControl<bool> ks_freeze_water(gSavedSettings, "KSFreezeWater", false);
+    F32           phase_time = ks_freeze_water ? 0.f : (F32) LLFrameTimer::getElapsedSeconds() * 0.5f;
+    // </KS:KS>
     LLGLSLShader *shader     = nullptr;
 
     // One pass, one of two shaders.  Void water and region water share state.
@@ -324,6 +332,13 @@ void LLDrawPoolWater::renderPostDeferred(S32 pass)
     // <AS:Chanayane> Delegate viewer-local horizon fog to its AS-owned module.
     ASWaterHorizonFog::uploadUniforms(*shader);
     // </AS:Chanayane>
+
+    // <KS:KS> Distance bands on the water surface; the underwater shader does not link them.
+    if (shader == &gWaterProgram)
+    {
+        KSBands::bindUniforms(*shader);
+    }
+    // </KS:KS>
 
     // Only push the water planes once.
     // Previously we did this twice: once for void water and one for region water.
